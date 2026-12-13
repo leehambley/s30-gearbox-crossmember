@@ -32,9 +32,15 @@ Check made in the script: setup 1 then setup 2 applied to the blank reproduces t
 - Material mild steel; tool Ø10 mm 3-flute carbide endmill (`TOOL_D`), S3000, 500 mm/min cutting, 120 mm/min plunge, 3 mm step-down (`STEP_DOWN`), 40 % stepover.
 - The tool must reach **about 41 mm** below the top of the blank (setup 2) with the shank clear of the 3 mm walls. A long-reach tool is needed, or a short stickout of 25 mm flutes will not do it.
 
+## Hold-down and support (modelled in the fixtures)
+
+- **Straps:** flat bars whose underside is cut from the tube's top surface, so they bear on it along the high contact line. Each sits on two 16 mm posts (posts are 0.3 mm lower than the strap seat, so tightening preloads the strap) with **M6** tap-drilled (Ø5) holes in the posts and Ø6.6 clearance holes in the strap; strap files are `cam/strap_knee_*_setup*_*.step`. Setup 1 has **one** strap (across the mitre end); setup 2 has **two**. Straps and posts are kept outside the cutter disc by 2 mm.
+- **Support pillars:** three Ø16 pillars under the tube near the pocket, below the cutter floor by at least 12 mm, with the top cut to the tube underside plus 0.3 mm. They carry the tube where the 3 mm walls would otherwise overhang the cradle.
+- The tube is dropped into the cradle from above with the straps removed; nothing in the fixture lies above the tube (checked per column, 3 mm grid, 0 trapped columns in all four fixtures). Strap bolts go in last.
+
 ## Known limits (read these first)
 
-1. **Hold-down is not modelled.** The cradle only locates and supports the underside (saddle blocks, 8 mm above the lowest point of each strip so they cannot trap the tube; checked: no fixture material above the workpiece in any column). Add two straps or toe clamps at the mitre end.
-2. **The end being cut overhangs the cradle.** The 3 mm walls at the cut-out are not supported from below, so expect chatter or deflection; add a sacrificial support block under the pocket if needed.
+1. **Setup 1 has only one strap.** The R34 pocket covers most of the tube, so only the mitre end is clear of the cutter. A single strap line lets the tube pivot slightly; add a toe clamp on the tube's mitre end face, or snug the tube against the pillars with a wedge.
+2. **Pillars and straps are untested against the real tube.** They follow the nominal blank (+0.3 mm clearance); a sawn mitre that is a little off will need shims under the pillars.
 3. **Air cutting.** The Pocket clears the whole disc down to the floor, because the stock is a bounding box rather than the tube blank. There is a lot of air time and a tiny Ø2 helical entry at the bore centre: check that the first plunge is not into a wall, or change the entry.
 4. The mitre end and square end are sawn and filed, not milled.

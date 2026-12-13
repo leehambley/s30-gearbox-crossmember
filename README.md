@@ -65,7 +65,7 @@ Two sets, for **R6** (`templates/knee_wrap_templates_r6.pdf`) and **R8** (`knee_
 
 ## CAM and fixturing for the knee tubes
 
-`cam/` has FreeCAD CAM (Path) jobs for both knee tubes, two setups each (R34 clearance from the rear, R19.6 cut-out from the front), the cradle fixture for each setup in the work coordinate system, and sample G-code. See [cam/README.md](cam/README.md) for the setup sheet, assumptions and what is not done (hold-downs, the sawn mitre, no machine proving). Regenerate with `freecadcmd scripts/build_knee_cam.py`.
+`cam/` has FreeCAD CAM (Path) jobs for both knee tubes, two setups each (R34 clearance from the rear, R19.6 cut-out from the front), the cradle fixture for each setup in the work coordinate system (with M6 hold-down straps and support pillars), and sample G-code. See [cam/README.md](cam/README.md) for the setup sheet, assumptions and what is not done (the sawn mitre, no machine proving). Regenerate with `freecadcmd scripts/build_knee_cam.py`.
 
 ## Welding fixture (3D printed)
 
