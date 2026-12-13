@@ -59,18 +59,18 @@ Holds the tubes and cylinders in position for tacking. The bracket sits seat-fac
 |---|---|
 | Files | `fixture_left.stl`, `fixture_centre.stl`, `fixture_right.stl` (+ `.step`, `fixture.FCStd`) |
 | Sections | 3: left (x -152..-50), centre (-50..50), right (50..152); left and right are mirror images |
-| Size per section | left/right **102 x 134 x 95.8 mm**, centre **100 x 134 x 64 mm** (X x Y x Z) |
-| Assembled | about 304 x 134 x 96 mm |
-| Minimum printer | **110 x 140 mm bed, 100 mm Z height**; fits a 220 x 220 x 250 machine with room to spare |
-| Material volume | left/right 280 cm³ each, centre 92 cm³ (650 cm³ total; roughly 0.8 kg solid PLA, far less at 15-20 % infill) |
-| Orientation | Print as modelled: flat underside on the bed, no rotation. The underside has lightening pockets that leave a 4 mm floor and ribs |
-| Supports | Only needed under the two bore stubs (horizontal, Ø33.6 x 18 mm, cantilevered off the uprights) |
+| Size per section | left/right **102 x 114 x 84 mm**, centre **100 x 114 x 62 mm** (X x Y x Z) |
+| Assembled | about 304 x 114 x 84 mm |
+| Minimum printer | **110 x 120 mm bed, 90 mm Z height**; fits a 220 x 220 x 250 machine with plenty of room |
+| Material volume | left/right 226 cm³ each, centre 97 cm³ (549 cm³ total). Solid, no internal voids; at 15-20 % infill roughly 150-200 g of PLA |
+| Orientation | Print as modelled: flat 8 mm base on the bed, no rotation |
+| Supports | **None.** Cylinders sit in printed half-round saddles (no bore stubs), and the cradles are swept upwards so nothing floats above a part. Checked layer by layer: no overhang beyond a 45° / 0.8 mm step, apart from 3 mm stair-step treads (7-9 mm² each) under the knee tubes |
 | Cradles | Cut from the real tube and cylinder shapes grown by **0.4 mm** (`CLR`) so the parts drop in without force |
-| Bush bore | Stubs are Ø33.6 for the nominal Ø34.1 bore (`BORE`, bore less 0.5 mm); change `BORE` if you remeasure |
+| Cylinders | Located axially by two 10 mm uprights 42.6 mm apart and radially by the saddle; the bush bore is not used (so `BORE` no longer matters) |
 | Seat hole | Ø10.4 pin on a Ø22 boss locates the Ø10.9 hole through the top wall (the pin passes through the bottom slot) |
-| Joints | Horizontal Ø5.2 x 14 mm sockets, two per joint face (y = -45 and +15, 5 mm above the bed). Use four 5 mm pins about 26 mm long, or cut-off 5 mm rod |
+| Joints | Horizontal Ø4.2 x 14 mm sockets, two per joint face (y = -40 and +15, 4 mm above the bed). Use four 4 mm pins about 26 mm long (cut-off 4 mm rod or bolts) |
 
-Known issue: the fixture overlaps the bracket by about 63 mm³ in total at the mitre faces (a thin sliver of a few tenths of a mm). Trim it with a scraper or ignore it; it does not affect fit.
+Known issue: the fixture overlaps the bracket by about 22 mm³ in total at the mitre faces (a sliver of a few tenths of a mm). Ignore it or scrape it; it does not affect fit.
 
 ## Rebuild
 
@@ -81,7 +81,7 @@ freecadcmd scripts/build_box_bracket.py     # bracket, parts/, STEP/STL/FCStd, c
 freecadcmd scripts/build_fixture.py         # welding fixture (run after the bracket)
 ```
 
-Useful environment variables for `build_box_bracket.py`: `HOLE_SHIFT` (35), `BOX` (40), `WALL` (3), `ROUND_OUT` (6), `ZC` (21), `BUSH_BORE` (34.1), `ACC_R` (34), `ACC_D` (70), `POCKET_L` (130), `POCKET_W` (26), `STRAIGHT` (170), `FLOOR` (0). For the fixture: `BORE`, `CLR`.
+Useful environment variables for `build_box_bracket.py`: `HOLE_SHIFT` (35), `BOX` (40), `WALL` (3), `ROUND_OUT` (6), `ZC` (21), `BUSH_BORE` (34.1), `ACC_R` (34), `ACC_D` (70), `POCKET_L` (130), `POCKET_W` (26), `STRAIGHT` (170), `FLOOR` (0). For the fixture: `CLR`.
 
 ## Assumptions to check
 - Seat-tube corner radius R6 is a typical value for 40×40×3, not measured on your stock.
