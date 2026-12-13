@@ -1,0 +1,75 @@
+(Exported by FreeCAD)
+(Post Processor: linuxcnc_post)
+(Output Time:2026-12-13 23:11:37.412817)
+(begin preamble)
+G17 G54 G40 G49 G80 G90
+G21
+(begin operation: Fixture)
+(machine units: mm/min)
+G54 
+(finish operation: Fixture)
+(begin operation: T1 10mm carbide 3-flute endmill)
+(machine units: mm/min)
+(T1 10mm carbide 3-flute endmill) 
+M5
+M6 T1 
+G43 H1 
+M3 S3000 
+(finish operation: T1 10mm carbide 3-flute endmill)
+(begin operation: Pocket_L_S3_1)
+(machine units: mm/min)
+(Pocket_L_S3_1) 
+G0 Z5.000 
+G0 
+G0 X-74.260 Y11.112 
+G0 X-74.260 Y11.112 Z3.000 
+G1 X-74.260 Y11.112 Z-3.000 F120.000 
+G1 X-72.604 Y15.730 Z-3.000 F500.000 
+G1 X-74.260 Y15.730 Z-3.000 F500.000 
+G1 X-74.260 Y11.112 Z-3.000 F500.000 
+G0 Z5.000 
+G0 X-78.260 Y-11.895 Z5.000 
+G0 X-78.260 Y-11.895 Z3.000 
+G1 X-78.260 Y-11.895 Z-3.000 F120.000 
+G1 X-66.947 Y19.656 Z-3.000 F500.000 
+G1 X-66.915 Y19.730 Z-3.000 F500.000 
+G1 X-76.129 Y19.730 Z-3.000 F500.000 
+G3 X-78.260 Y17.599 Z-3.000 I-0.107 J-2.024 F500.000 
+G1 X-78.260 Y-11.895 Z-3.000 F500.000 
+G0 Z5.000 
+G0 X-74.260 Y11.112 Z5.000 
+G0 X-74.260 Y11.112 Z3.000 
+G1 X-74.260 Y11.112 Z-3.500 F120.000 
+G1 X-72.604 Y15.730 Z-3.500 F500.000 
+G1 X-74.260 Y15.730 Z-3.500 F500.000 
+G1 X-74.260 Y11.112 Z-3.500 F500.000 
+G0 Z5.000 
+G0 X-78.260 Y-11.895 Z5.000 
+G0 X-78.260 Y-11.895 Z3.000 
+G1 X-78.260 Y-11.895 Z-3.500 F120.000 
+G1 X-66.947 Y19.656 Z-3.500 F500.000 
+G1 X-66.915 Y19.730 Z-3.500 F500.000 
+G1 X-76.129 Y19.730 Z-3.500 F500.000 
+G3 X-78.260 Y17.599 Z-3.500 I-0.107 J-2.024 F500.000 
+G1 X-78.260 Y-11.895 Z-3.500 F500.000 
+G0 Z5.000 
+G0 Z5.000 
+(finish operation: Pocket_L_S3_1)
+(begin operation: Pocket_L_S3_2)
+(machine units: mm/min)
+(Pocket_L_S3_2) 
+G0 Z5.000 
+G0 
+G0 X-24.821 Y-19.730 
+G0 X-24.821 Y-19.730 Z3.000 
+G1 X-24.821 Y-19.730 Z-3.000 F120.000 
+G1 X-25.509 Y-19.240 Z-3.000 F500.000 
+G2 X-25.663 Y-19.730 Z-3.000 I-2.013 J0.365 F500.000 
+G1 X-24.821 Y-19.730 Z-3.000 F500.000 
+G0 Z5.000 
+G0 Z5.000 
+(finish operation: Pocket_L_S3_2)
+(begin postamble)
+M05
+G17 G54 G90 G80 G40
+M2

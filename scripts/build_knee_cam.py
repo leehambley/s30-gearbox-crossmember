@@ -1,7 +1,9 @@
-# FreeCAD CAM (Path) setup for the two knee tubes: 2 setups each, blank = mitre-sawn 40x40x3 tube (knee_h in build_box_bracket.py).
-#   Setup 1: rear (-Y) side up : R34 round clearance pocket down to the rear plate plane (y = YC-21)
-#   Setup 2: front (+Y) side up: R19.6 cut-out through the plate zone, breaking into the setup-1 pocket
-# Run: freecadcmd scripts/build_knee_cam.py   (after nothing else: it re-derives the blank from build_box_bracket.py's own geometry lines)
+# FreeCAD CAM (Path) for the two knee tubes, everything machined FLAT in a normal vice (3-axis, vertical cutter, no wedges).
+# Blank: square-cut 40x40x3 R6 tube, approximately to length (mitre end carries STOCK_EXTRA mm of extra length, E end is cut square at length).
+# 4 setups per knee: the tube lies along X clamped on two opposite flats, each of its 4 walls is rolled to the top in turn (0/90/180/270 deg).
+# In each setup the top wall (3 mm) is cut through with Pocket ops over the 2D region it must lose, so every cut is a vertical wall.
+#   G54: X0 = E (square) end face, Y0 = tube centreline, Z0 = top of the tube.   Left knee = right knee mirrored in Y.
+# Run: freecadcmd scripts/build_knee_cam.py
 import FreeCAD as App, Part, math, os, sys, struct, numpy as np
 from FreeCAD import Vector as V
 sys.stdout.reconfigure(line_buffering=True)
@@ -9,119 +11,119 @@ HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, ".."
 src = open(os.path.join(HERE, "build_box_bracket.py")).read().split("\n")
 i = [k for k, l in enumerate(src) if l.startswith("knee = cleared")][0]
 ns = {"__file__": os.path.join(HERE, "build_box_bracket.py")}
-exec(compile("\n".join(src[:i + 1]), "build_box_bracket(head)", "exec"), ns)       # geometry only, no file output
-XC, YC, ZC, LEN, R_OUT, ACC_R, ACC_D = ns["XC"], ns["YC"], ns["ZC"], ns["LEN"], ns["R_OUT"], ns["ACC_R"], ns["ACC_D"]
-knee_h, knee_ref, knee_env = ns["knee_h"], ns["knee"], ns["knee_s"]
+exec(compile("\n".join(src[:i + 1]), "build_box_bracket(head)", "exec"), ns)
+E, b, ey_b, ez_b, prism, knee_h, knee_ref = ns["E"], ns["b"], ns["ey_b"], ns["ez_b"], ns["prism"], ns["knee_h"], ns["knee"]
+Tw, hb, BB = ns["T"], ns["hb"], ns["B"]
 env = os.environ.get
-TOOL_D = float(env("TOOL_D", 10)); STEP = float(env("STEP_DOWN", 3)); OVER = 1.0
-YP0, YP1 = YC - LEN / 2, YC + LEN / 2            # plate planes (y = -19.8 / 22.2)
-import Path.Main.Job as PJ, Path.Op.Pocket as PK, Path.Tool.Controller as TC
-import Path.Post.Processor as PP
+TOOL_D = float(env("TOOL_D", 10)); STEP = float(env("STEP_DOWN", 3)); STOCK_EXTRA = float(env("STOCK_EXTRA", 2.0))
+PROUD = float(env("PROUD", 8.0)); GROW = TOOL_D / 2 + 2.0; THRU = Tw + 0.5                                  # floor = THRU below the top face
+import Path.Main.Job as PJ, Path.Op.Pocket as PK, Path.Post.Processor as PP
 
-def frame(setup, sx, ytop):
-    """global -> machine: bore axis at X0 Y0, Z up = cut direction, Z0 at the top of the blank, then rotated about Z so the tube's top/bottom flats
-    (normal ez_b) face the vice jaws (jaws close along machine Y, fixed jaw at +Y)."""
-    if setup == 1: R = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float); t = np.array([-sx * XC, -ZC, ytop])      # z' = -y + ytop
-    else:          R = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float); t = np.array([-sx * XC, ZC, -ytop])      # z' =  y - ytop
-    ez = np.array([ns["ez_b"][0] * sx, ns["ez_b"][1], ns["ez_b"][2]]); v = R @ ez
-    phi = math.pi / 2 - math.atan2(v[1], v[0]); Rz = np.array([[math.cos(phi), -math.sin(phi), 0], [math.sin(phi), math.cos(phi), 0], [0, 0, 1]])
-    return Rz @ R, Rz @ t, Rz @ R @ ez, math.degrees(phi)
-def xform(sh, setup, sx, ytop):
-    R, t, _, _ = frame(setup, sx, ytop)
-    m = App.Matrix(R[0, 0], R[0, 1], R[0, 2], t[0], R[1, 0], R[1, 1], R[1, 2], t[1], R[2, 0], R[2, 1], R[2, 2], t[2], 0, 0, 0, 1)
-    return sh.copy().transformShape(m)
-def cyl(r, y0, y1): return Part.makeCylinder(r, y1 - y0, V(XC, y0, ZC), V(0, 1, 0))
-
-CLR = 0.3; JAW_H = float(env("JAW_H", 38)); JAW_TOP_GAP = 8.0; SWEEP = 1.5
+def frame_matrix(roll_deg):
+    """global -> machine: x = b.(p-E), y = ey.(p-E), z = ez.(p-E), then roll about the tube centreline (y=0, z=-B/2) by roll_deg (top face stays z=0)."""
+    M = np.array([b, ey_b, ez_b], float); t = -M @ np.array(E, float)
+    a = math.radians(roll_deg); c, s = math.cos(a), math.sin(a)
+    Rr = np.array([[1, 0, 0], [0, c, -s], [0, s, c]]); cz = np.array([0, 0, -BB / 2.0])
+    M2 = Rr @ M; t2 = Rr @ (t - cz) + cz
+    return App.Matrix(M2[0, 0], M2[0, 1], M2[0, 2], t2[0], M2[1, 0], M2[1, 1], M2[1, 2], t2[1], M2[2, 0], M2[2, 1], M2[2, 2], t2[2], 0, 0, 0, 1)
+def tr(sh, roll): return sh.copy().transformShape(frame_matrix(roll))
 def stl(sh, path):
     vs, fs = sh.tessellate(0.1)
     with open(path, "wb") as fh:
-        fh.write(b"cam fixture".ljust(80, b" ")); fh.write(struct.pack("<I", len(fs)))
-        for a, b_, c in fs:
-            nn = (vs[b_] - vs[a]).cross(vs[c] - vs[a])
+        fh.write(b"cam".ljust(80, b" ")); fh.write(struct.pack("<I", len(fs)))
+        for a_, b_, c_ in fs:
+            nn = (vs[b_] - vs[a_]).cross(vs[c_] - vs[a_])
             if nn.Length > 0: nn.normalize()
-            fh.write(struct.pack("<12fH", nn.x, nn.y, nn.z, *vs[a], *vs[b_], *vs[c], 0))
-LIP = float(env("LIP", 12)); PAD_MARGIN = 6.0
-def jaws(env_m, grown_m, n_t, zfloor):
-    """Thin 3D-printable wedge pads for a normal vice (jaws close along machine Y, fixed jaw at +Y). The metal jaws squeeze straight through the pads onto the
-    tube's two flats. Fixed pad A (behind the top flat) and moving pad B (behind the bottom flat) each have a vertical back against the vice jaw, a 12 deg wedge
-    face on the flat, and LIP mm tall lips (the tube silhouette cut out, 0.3 mm clearance) that locate the tube sideways and at the mitre end.
-    Pads only reach up to z_jt, below the cutter floor."""
-    z_jt = zfloor - JAW_TOP_GAP; z_bed = env_m.BoundBox.ZMin - 6.0
-    sub = env_m.common(Part.makeBox(400, 400, 400, V(-200, -200, z_jt - 400))); sb = sub.BoundBox
-    nn = n_t / np.linalg.norm(n_t); pts = [v.Point for v in env_m.Vertexes]
-    c_top = max(np.dot(nn, [q.x, q.y, q.z]) for q in pts); c_bot = min(np.dot(nn, [q.x, q.y, q.z]) for q in pts)
-    x0, x1 = sb.XMin - 4.0, sb.XMax + 4.0; yA, yB = sb.YMax + PAD_MARGIN, sb.YMin - PAD_MARGIN
-    def half(c, sign):          # region {sign * (nn.p - c) >= 0}
-        h = Part.makeBox(800, 800, 800, V(-400, -400, 0)); h.Placement = App.Placement(V(*(nn * c)), App.Rotation(V(0, 0, 1), V(*(nn * sign)))); return h
-    gcut = grown_m.common(Part.makeBox(400, 400, 400, V(-200, -200, z_jt + 1 - 400)))
-    boxA = Part.makeBox(x1 - x0, 45.0, z_jt - z_bed, V(x0, yA - 45.0, z_bed)).common(half(c_top - LIP, +1))
-    boxB = Part.makeBox(x1 - x0, 45.0, z_jt - z_bed, V(x0, yB, z_bed)).common(half(c_bot + LIP, -1))
-    A, B = boxA, boxB; tt = 0.0
-    while tt < LIP + 4.0:
-        A = A.cut(gcut.translated(V(*(-nn * tt)))); B = B.cut(gcut.translated(V(*(nn * tt)))); tt += SWEEP
-    return A.removeSplitter(), B.removeSplitter(), {"z_jt": z_jt, "z_bed": z_bed, "y_back": yA, "y_front": yB, "B_back": yB, "span": yA - yB}
+            fh.write(struct.pack("<12fH", nn.x, nn.y, nn.z, *vs[a_], *vs[b_], *vs[c_], 0))
+
+# blank: square-cut tube from E back past the furthest point of the mitred end
+xs = [np.dot(b, np.array([v.X, v.Y, v.Z]) - E) for v in knee_h.Vertexes]; Lstock = -min(xs) + STOCK_EXTRA
+blank_g = prism(np.array(E) - b * Lstock, np.array(E), ey_b, ez_b)
+print("blank: %.1f mm long (mitre end +%.1f), final knee volume %.0f mm3, blank %.0f mm3" % (Lstock, STOCK_EXTRA, knee_ref.Volume, blank_g.Volume))
+SL0, SL1 = -1.7, -1.3                                                                  # thin slab used to take the 2D section of the wall
+slab = Part.makeBox(600, 600, SL1 - SL0, V(-400, -300, SL0))
 summary = []
-for sx, side in ((+1, "R"), (-1, "L")):
-    blank = knee_h if sx > 0 else knee_h.mirror(V(0, 0, 0), V(1, 0, 0))
-    mir = lambda s: s if sx > 0 else s.mirror(V(0, 0, 0), V(1, 0, 0))
-    inter = blank.cut(mir(cyl(ACC_R, YP0 - ACC_D, YP0)))                         # after setup 1
-    final = inter.cut(mir(cyl(R_OUT, YP0, YP1)))                                 # after setup 2
-    ref = knee_ref if sx > 0 else knee_ref.mirror(V(0, 0, 0), V(1, 0, 0))
-    print(side, "final vs reference knee: vol %.1f vs %.1f, symmetric difference %.2f mm3" % (final.Volume, ref.Volume, final.cut(ref).Volume + ref.cut(final).Volume))
-    bb = blank.BoundBox
-    for setup in (1, 2):
-        ytop = bb.YMin if setup == 1 else bb.YMax
-        wp = blank if setup == 1 else inter
-        m_blank = xform(wp, setup, sx, ytop); m_final = xform(final, setup, sx, ytop)
-        # helper floor discs (z in machine frame): setup 1 floor at y=YP0, setup 2 floor at y=YP0 (+OVER past it: air, breaks into the setup-1 pocket)
-        fy = YP0
-        zfloor = (-fy + ytop) if setup == 1 else (fy - ytop - (OVER if setup == 2 else 0))
-        r_pocket = ACC_R if setup == 1 else R_OUT
-        disc = Part.makeCylinder(r_pocket, 5.0, V(0, 0, zfloor - 5.0))                                   # solid helper: its top face is the pocket floor
-        topf = [k + 1 for k, f in enumerate(disc.Faces) if abs(f.CenterOfMass.z - zfloor) < 1e-6 and f.Surface.__class__.__name__ == "Plane"][0]
-        CV = CLR; hb, B, RO_, hs = ns["hb"], ns["B"], ns["RO"], ns["hs_knee"]
-        genv = ns["prism"](ns["J"] - ns["b"] * 60, ns["E"], ns["ey_b"], ns["ez_b"], solid=True, prof=ns["rrect"](-hb - CV, hb + CV, -B - CV, CV, RO_ + CV)).common(hs)
-        genv = genv if sx > 0 else genv.mirror(V(0, 0, 0), V(1, 0, 0)); eenv = knee_env if sx > 0 else knee_env.mirror(V(0, 0, 0), V(1, 0, 0))
-        if setup == 2:
-            eenv = eenv.cut(mir(cyl(ACC_R, YP0 - ACC_D, YP0))); genv = genv.cut(mir(cyl(ACC_R - CV, YP0 - ACC_D - 1, YP0 - CV)))
-        e_m, g_m = xform(eenv, setup, sx, ytop), xform(genv, setup, sx, ytop)
-        _, _, n_t, phi = frame(setup, sx, ytop)
-        JA, JB, info = jaws(e_m, g_m, n_t, zfloor)
-        print("   rotated %.1f deg about Z so the top/bottom flats face the jaws; flat tilt from vertical %.1f deg" % (phi, math.degrees(math.asin(abs(n_t[2])))))
-        print("   jaws: z_jt %.1f z_bed %.1f, fixed jaw back y=%.1f, moving jaw back y=%.1f, span %.1f mm" % (info["z_jt"], info["z_bed"], info["y_back"], info["B_back"], info["span"]))
-        ab = JA.BoundBox
-        print("   G54 relative to the fixed jaw A: Y0 is %.1f mm in front of its back face, X0 is %.1f mm from its left end (seen from the front), Z0 is %.1f mm above the jaw bottom" % (info["y_back"], -ab.XMin, -info["z_bed"]))
-        for nm_, jw, rx in (("A_fixed", JA, -90.0), ("B_moving", JB, 90.0)):
-            jb = jw.BoundBox
-            print("   jaw %s: %d solid(s), valid %s, %.0f x %.0f x %.0f mm, %.0f cm3, overlap with tube %.2f mm3, with cutter above floor %.2f mm3" % (nm_, len(jw.Solids), jw.isValid(), jb.XLength, jb.YLength, jb.ZLength, jw.Volume / 1000, jw.common(e_m).Volume, jw.common(Part.makeCylinder(r_pocket, 300, V(0, 0, zfloor - 0.5))).Volume))
-            fxd = App.newDocument("fx_tmp"); fo = fxd.addObject("Part::Feature", nm_); fo.Shape = jw; Part.export([fo], os.path.join(OUT, "jaw_knee_%s_setup%d_%s.step" % (side, setup, nm_))); App.closeDocument(fxd.Name)
-            pr = jw.copy(); pr.rotate(V(0, 0, 0), V(1, 0, 0), rx); pr.translate(V(-pr.BoundBox.XMin, -pr.BoundBox.YMin, -pr.BoundBox.ZMin))      # back face (against the vice jaw) flat on the print bed
-            stl(pr, os.path.join(OUT, "jaw_knee_%s_setup%d_%s_print.stl" % (side, setup, nm_)))
-            print("   print orientation %s: footprint %.0f x %.0f mm, height %.0f mm" % (nm_, pr.BoundBox.XLength, pr.BoundBox.YLength, pr.BoundBox.ZLength))
-        print("   jaws overlap each other %.2f mm3, fixed jaw vs moving jaw gap check done" % JA.common(JB).Volume)
-        doc = App.newDocument("Knee%s_S%d" % (side, setup))
-        mp = doc.addObject("Part::Feature", "Knee_%s_final" % side); mp.Shape = m_final
-        doc.addObject("Part::Feature", "JawFixed_%s_setup%d" % (side, setup)).Shape = JA; doc.addObject("Part::Feature", "JawMoving_%s_setup%d" % (side, setup)).Shape = JB
-        mb = doc.addObject("Part::Feature", "Blank_%s_setup%d" % (side, setup)); mb.Shape = m_blank
-        hp = doc.addObject("Part::Feature", "PocketFloor"); hp.Shape = disc
-        job = PJ.Create("Job_%s_S%d" % (side, setup), [mb, hp]); job.Label = "Knee %s - setup %d (%s side up)" % (side, setup, "rear -Y" if setup == 1 else "front +Y")
+res_all = {}
+for side, mirror in (("R", False), ("L", True)):
+    mir = (lambda s: s.mirror(V(0, 0, 0), V(0, 1, 0))) if mirror else (lambda s: s)         # machine-frame Y mirror gives the left knee
+    blank0, final0 = mir(tr(blank_g, 0)), mir(tr(knee_ref, 0))
+    remaining = blank0.copy(); setups = []
+    for k in range(4):
+        roll = 90 * k
+        rot = lambda s, r=roll: tr_roll(s, r)
+        def tr_roll(s, r):                                                              # roll a base-frame shape about the tube centreline
+            a = math.radians(r); c, sn = math.cos(a), math.sin(a)
+            m = App.Matrix(1, 0, 0, 0, 0, c, -sn, (-BB / 2) * (1 - c) * -1 * 0 + (BB / 2) * sn * 0, 0, sn, c, 0, 0, 0, 0, 1)
+            sh = s.copy(); sh.rotate(V(0, 0, -BB / 2), V(1, 0, 0), r); return sh
+        blank, final = rot(blank0), rot(final0)
+        R = blank.cut(final)
+        reg = R.common(slab); keep = final.common(slab)
+        faces = []
+        for sol in reg.Solids:
+            tops = [f for f in sol.Faces if f.Surface.__class__.__name__ == "Plane" and abs(f.CenterOfMass.z - SL1) < 1e-6 and abs(f.normalAt(0, 0).z - 1) < 1e-6]
+            if not tops or tops[0].Area < 4.0: continue
+            f = tops[0].copy(); f.translate(V(0, 0, -0.2)); f = Part.Face(f.Wires); f.fix(1e-6, 1e-6, 1e-6); g = f.makeOffset2D(GROW, 0, False, False, False)
+            g = g.cut(keep).removeSplitter(); faces += [Part.Face(Part.Wire(x.OuterWire)) if not x.Wires[1:] else x for x in g.Faces if x.Area > 4.0]
+        helpers = []
+        for f in faces:
+            f = f.copy()
+            if f.normalAt(0, 0).z < 0: f.reverse()
+            if any(e.Curve.__class__.__name__ not in ("Line", "Circle") for e in f.Edges):      # ellipse / offset-curve edges upset the Pocket op: flatten the outline to a fine polyline
+                ps = f.OuterWire.discretize(Deflection=0.02); f = Part.Face(Part.makePolygon(ps + [ps[0]] if (ps[0] - ps[-1]).Length > 1e-6 else ps))
+            h = f.copy(); h.translate(V(0, 0, 0)); sol = h.extrude(V(0, 0, -5.0)); sol.translate(V(0, 0, -(THRU - 1.5)))          # top face at z = -THRU
+            helpers.append(sol)
+        # what this setup removes (vertical walls through the top wall) -> applied to the running blank for the check
+        cutters = [Part.Face(h.Faces[[j for j, ff in enumerate(h.Faces) if abs(ff.CenterOfMass.z + THRU) < 1e-6][0]]).extrude(V(0, 0, THRU + 2)) for h in helpers]
+        for c_ in cutters:
+            c_.translate(V(0, 0, 0))
+        sim = blank
+        for sol in cutters: sim = sim.cut(sol)
+        setups.append((roll, blank, final, helpers, cutters))
+        print("  %s setup %d (roll %d deg): %d region(s), areas %s" % (side, k + 1, roll, len(faces), ", ".join("%.0f" % f.Area for f in faces)))
+    # whole-sequence check: apply the 4 setups' vertical cuts to the base blank and compare with the reference knee
+    run = blank0.copy()
+    for roll, blank, final, helpers, cutters in setups:
+        inv = run.copy(); inv.rotate(V(0, 0, -BB / 2), V(1, 0, 0), roll)
+        for sol in cutters: inv = inv.cut(sol)
+        inv.rotate(V(0, 0, -BB / 2), V(1, 0, 0), -roll); run = inv
+    over = final0.cut(run).Volume; under = run.cut(final0).Volume
+    print("%s: after 4 setups vs reference knee: material left over %.0f mm3, over-cut %.0f mm3 (reference removal %.0f mm3)" % (side, under, over, blank0.cut(final0).Volume))
+    for k, (roll, blank, final, helpers, cutters) in enumerate(setups, 1):
+        doc = App.newDocument("Knee%s_S%d" % (side, k))
+        mb = doc.addObject("Part::Feature", "Blank_%s_setup%d" % (side, k)); mb.Shape = blank
+        mf = doc.addObject("Part::Feature", "Knee_%s_final" % side); mf.Shape = final
+        hobjs = []
+        for j, h in enumerate(helpers):
+            ho = doc.addObject("Part::Feature", "Region%d" % (j + 1)); ho.Shape = h; hobjs.append(ho)
+        job = PJ.Create("Job_%s_S%d" % (side, k), [mb] + hobjs); job.Label = "Knee %s - setup %d (roll %d deg)" % (side, k, roll)
         tc = job.Tools.Group[0]; tc.Label = "T1 %gmm carbide 3-flute endmill" % TOOL_D; tc.ToolNumber = 1
         tc.Tool.Diameter = "%g mm" % TOOL_D; tc.Tool.Flutes = 3
         tc.SpindleSpeed = 3000; tc.HorizFeed = "500 mm/min"; tc.VertFeed = "120 mm/min"; tc.HorizRapid = "3000 mm/min"; tc.VertRapid = "1500 mm/min"
-        stock = job.Stock; stock.ExtXneg = stock.ExtXpos = stock.ExtYneg = stock.ExtYpos = 0; stock.ExtZpos = 0; stock.ExtZneg = 0
-        clones = job.Model.Group; floor_clone = [c for c in clones if c.Label.startswith("PocketFloor") or "PocketFloor" in c.Label or c.Name != clones[0].Name][-1]
-        op = PK.Create("Pocket_R%g_%s_S%d" % (r_pocket, side, setup), parentJob=job)
-        op.Base = [(floor_clone, ["Face%d" % topf])]; op.ToolController = tc
-        op.setExpression('StepDown', None); op.StepDown = STEP; op.CutMode = "Climb"; op.ClearingPattern = "Offset"; op.StepOver = 40; op.ExtraOffset = 0
+        import Path.Main.Stock as PS
+        bb0 = blank.BoundBox; old = job.Stock
+        job.Stock = PS.CreateBox(job, extent=V(bb0.XLength, bb0.YLength, bb0.ZLength), placement=App.Placement(V(bb0.XMin, bb0.YMin, bb0.ZMin), App.Rotation()))
+        try: doc.removeObject(old.Name)
+        except Exception: pass
+        stock = job.Stock
+        clones = [c for c in job.Model.Group]
+        for j, h in enumerate(helpers):
+            cl = [c for c in clones if c.Label.startswith("Region%d" % (j + 1)) or c.Label == "Region%d" % (j + 1)]
+            cl = cl[0] if cl else clones[j + 1]
+            topf = [n + 1 for n, ff in enumerate(cl.Shape.Faces) if abs(ff.CenterOfMass.z + THRU) < 1e-6 and ff.Surface.__class__.__name__ == "Plane"][0]
+            op = PK.Create("Pocket_%s_S%d_%d" % (side, k, j + 1), parentJob=job)
+            op.Base = [(cl, ["Face%d" % topf])]; op.ToolController = tc
+            op.setExpression('StepDown', None); op.StepDown = STEP; op.CutMode = "Climb"; op.ClearingPattern = "Offset"; op.StepOver = 40; op.ExtraOffset = 0
         doc.recompute()
-        n = len(op.Path.Commands) if op.Path else 0
-        zs = [c.Parameters["Z"] for c in op.Path.Commands if "Z" in c.Parameters] if n else []
-        print("  %s setup %d: stock %.1f x %.1f x %.1f, floor z %.2f, op path %d commands, z range %.2f..%.2f" % (side, setup, stock.Shape.BoundBox.XLength, stock.Shape.BoundBox.YLength, stock.Shape.BoundBox.ZLength, zfloor, n, min(zs) if zs else 0, max(zs) if zs else 0))
-        summary.append((side, setup, stock.Shape.BoundBox, zfloor, n, min(zs) if zs else 0))
-        doc.saveAs(os.path.join(OUT, "knee_%s_setup%d.FCStd" % (side, setup)))
+        for op in job.Operations.Group:                                                      # a few regions upset the Offset clearing; fall back to other patterns
+            for pat in ("ZigZag", "Line", "Spiral"):
+                if op.Path and len(op.Path.Commands) > 0: break
+                op.ClearingPattern = pat; doc.recompute(); print("   %s: Offset failed, trying %s -> %d commands" % (op.Name, pat, len(op.Path.Commands) if op.Path else 0))
+        ops = job.Operations.Group; ncmd = [len(o.Path.Commands) if o.Path else 0 for o in ops]
+        print("  %s setup %d: stock %.1f x %.1f x %.1f, %d pocket op(s), path commands %s" % (side, k, stock.Shape.BoundBox.XLength, stock.Shape.BoundBox.YLength, stock.Shape.BoundBox.ZLength, len(ops), ncmd))
+        doc.saveAs(os.path.join(OUT, "knee_%s_flat%d.FCStd" % (side, k)))
         try:
-            post = PP.PostProcessorFactory.get_post_processor(job, "linuxcnc"); res = post.export()
-            if res:
-                gcode = "".join(g for (_, g) in res); open(os.path.join(OUT, "knee_%s_setup%d.ngc" % (side, setup)), "w").write(gcode); print("   gcode lines", gcode.count("\n"))
+            post = PP.PostProcessorFactory.get_post_processor(job, "linuxcnc"); r = post.export()
+            if r:
+                gcode = "".join(g for (_, g) in r); open(os.path.join(OUT, "knee_%s_flat%d.ngc" % (side, k)), "w").write(gcode); print("   gcode lines", gcode.count("\n"))
         except Exception as e: print("   post failed:", type(e).__name__, str(e)[:100])
+        App.closeDocument(doc.Name)

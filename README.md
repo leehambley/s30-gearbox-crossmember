@@ -41,7 +41,7 @@ Sources: [Classic Z Car Club: 240SX FS5W71C into 280Z](https://www.classiczcars.
 | `box_bracket.step` / `.stl` / `.FCStd` | Assembled bracket. The `.FCStd` also holds each part twice: `Assy_*` (assembled) and `CAM_*` (laid flat for machining), plus `PolyBush_*`/`Sleeve_*` render stand-ins |
 | `parts/*.step`, `parts/parts_list.txt` | One solid per part for stock cutting and CAM: `seat_tube`, `knee_tube_R/L`, `bush_cylinder_R/L`. Min corner at origin; stock sizes listed (+2 mm/side) |
 | `cut_list.txt` | Seat-tube mitre angles and edge lengths. The knee-tube lines are the mitred prism lengths *before* the cylinder cutout and clearance, so treat them as stock lengths |
-| `cam/` | FreeCAD CAM jobs, printable vice wedge pads and sample G-code for the knee tubes, see [CAM and fixturing](#cam-and-fixturing-for-the-knee-tubes) |
+| `cam/` | FreeCAD CAM jobs (flat in a vice, 4 setups per knee) and sample G-code for the knee tubes, see [CAM and fixturing](#cam-and-fixturing-for-the-knee-tubes) |
 | `templates/` | A4 paper wrap templates for the two knee tubes (PDF + PNG), see [Paper wrap templates](#paper-wrap-templates-knee-tubes) |
 | `fixture_left/centre/right.step/.stl`, `fixture.FCStd` | 3D-printable welding/tack fixture in 3 dowelled sections, see [Welding fixture](#welding-fixture-3d-printed) |
 | `gearbox_bracket_original.step/.stl`, `gearbox_bracket_modified.*`, `gearbox_bracket.FCStd` | Earlier work: rough model of the scanned *original* sheet part, and a version with the hole moved |
@@ -65,7 +65,7 @@ Two sets, for **R6** (`templates/knee_wrap_templates_r6.pdf`) and **R8** (`knee_
 
 ## CAM and fixturing for the knee tubes
 
-`cam/` has FreeCAD CAM (Path) jobs for both knee tubes, two setups each (R34 clearance from the rear, R19.6 cut-out from the front), 3D-printable wedge pads for a normal vice for each setup, and sample G-code. The tool controllers are placeholders. See [cam/README.md](cam/README.md) for the setup sheet, work offsets and limits (entry and air cutting are FreeCAD defaults, the mitre is sawn, nothing machine-proven).
+`cam/` has FreeCAD CAM (Path) jobs for both knee tubes: a square-cut tube milled flat in a normal vice, rolled 90° between 4 setups, with vertical-wall Pocket ops through the top wall, plus sample G-code and plan views. The tool controllers are placeholders. See [cam/README.md](cam/README.md) for the setup sheet, work offsets and limits (nothing machine-proven).
 
 ## Welding fixture (3D printed)
 
