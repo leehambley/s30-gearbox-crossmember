@@ -1,6 +1,6 @@
 # Paper wrap-around templates (1:1, A4) for the two knee tubes: the cut lines on the OUTER surface of the 40x40 R6 tube, unrolled flat.
 # Run: python3 scripts/build_wrap_templates.py     (numpy + matplotlib only; replicates the knee-end solve of build_box_bracket.py)
-# env: ROUND_OUT=6 BOX=40 WALL=3 ZC=21 HOLE_SHIFT=35 STRAIGHT=170 ACC_R=34 ACC_D=70 CLEAR_Z=-3.6
+# env: ROUND_OUT=6 (outer corner radius; run with ROUND_OUT=8 for the R8 set) BOX=40 WALL=3 ZC=21 HOLE_SHIFT=35 STRAIGHT=170 ACC_R=34 ACC_D=70 CLEAR_Z=-3.6
 import numpy as np, os, math
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -114,7 +114,7 @@ def page(pdf, side):
     for k in range(6): ax.plot([20 + 10 * k] * 2, [ly - 32, ly - 34.5 if k % 5 else ly - 36], "k", lw=0.8)
     ax.text(45, ly - 40, "50 mm", ha="center", fontsize=8)
     ax.text(W / 2, 8, "S30 gearbox crossmember - %s knee tube. Dimensions assume R%g corners and %.0f mm wall; mark, cut, then dress to the line." % (side, RO, B and 3), ha="center", fontsize=6, color="0.4")
-    pdf.savefig(fig); fig.savefig(os.path.join(OUT, "knee_wrap_%s.png" % side), dpi=110); plt.close(fig)
-with PdfPages(os.path.join(OUT, "knee_wrap_templates.pdf")) as pdf:
+    pdf.savefig(fig); fig.savefig(os.path.join(OUT, "knee_wrap_r%g_%s.png" % (RO, side)), dpi=110); plt.close(fig)
+with PdfPages(os.path.join(OUT, "knee_wrap_templates_r%g.pdf" % RO)) as pdf:
     for sd in ("R", "L"): page(pdf, sd)
 print("wrote", os.listdir(OUT))

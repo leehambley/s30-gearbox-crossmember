@@ -52,15 +52,15 @@ The raw scan is not included.
 
 ## Paper wrap templates (knee tubes)
 
-![Knee tube R wrap template](templates/knee_wrap_R.png)
+![Knee tube R wrap template](templates/knee_wrap_r6_R.png)
 
-`templates/knee_wrap_templates.pdf` (A4, **print at 100 %**; page 1 right knee, page 2 left knee, which is the mirror image) and `knee_wrap_R/L.png`. Each page is the outer surface of the 40 x 40 x 3 tube (R6 corners assumed) unrolled flat: 149.7 mm round the tube, plus 8 mm repeat each side for the seam.
+Two sets, for **R6** (`templates/knee_wrap_templates_r6.pdf`) and **R8** (`knee_wrap_templates_r8.pdf`) outer corners. Each PDF is A4, **print at 100 %**: page 1 right knee, page 2 left knee (the mirror image); PNGs are `knee_wrap_r6_R/L.png` and `knee_wrap_r8_R/L.png`. Use the set that matches your tube's corner radius; the flat parts and cut positions barely differ, but the R8 strip is 146.3 mm round instead of 149.7. Each page is the outer surface of the 40 x 40 x 3 tube unrolled flat (149.7 mm round for R6, 146.3 mm for R8), plus 8 mm repeat each side for the seam.
 
 - Start from a square-cut piece of stock at least **75 mm** long. Wrap the paper printed side out, black end edge on the square end, seam on the bottom flat, tape it.
 - Mark through the paper (or scribe along the lines): **red** = mitre to the seat tube, **blue** = R19.6 cut-out around the end cylinder, **green** = R34 round clearance, hatched = waste. Dashed lines are the corner tangents, to check the wrap has not twisted.
 - The mitre plane and the cylinder cuts are not perpendicular to the tube wall, so the lines are only the outer-surface edge: cut the mitre in its plane and the two circular cuts parallel to the bore (Y), then dress to the line.
 - Check the lengths against `cut_list.txt`: at the sharp corners the mitre is 47.2 / 61.6 / 62.1 / 76.4 mm from the end plane, and the template reproduces those (checked in the script).
-- Regenerate: `python3 scripts/build_wrap_templates.py` (needs only numpy and matplotlib). It follows `ROUND_OUT`, `ACC_R`, `HOLE_SHIFT`, etc.
+- Regenerate: `python3 scripts/build_wrap_templates.py` (R6) or `ROUND_OUT=8 python3 scripts/build_wrap_templates.py` (needs only numpy and matplotlib). The 3D model and fixture are still built for R6; only the templates change with the radius. It follows `ROUND_OUT`, `ACC_R`, `HOLE_SHIFT`, etc.
 
 ## Welding fixture (3D printed)
 
