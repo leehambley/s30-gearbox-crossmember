@@ -41,6 +41,7 @@ Sources: [Classic Z Car Club: 240SX FS5W71C into 280Z](https://www.classiczcars.
 | `box_bracket.step` / `.stl` / `.FCStd` | Assembled bracket. The `.FCStd` also holds each part twice: `Assy_*` (assembled) and `CAM_*` (laid flat for machining), plus `PolyBush_*`/`Sleeve_*` render stand-ins |
 | `parts/*.step`, `parts/parts_list.txt` | One solid per part for stock cutting and CAM: `seat_tube`, `knee_tube_R/L`, `bush_cylinder_R/L`. Min corner at origin; stock sizes listed (+2 mm/side) |
 | `cut_list.txt` | Seat-tube mitre angles and edge lengths. The knee-tube lines are the mitred prism lengths *before* the cylinder cutout and clearance, so treat them as stock lengths |
+| `templates/` | A4 paper wrap templates for the two knee tubes (PDF + PNG), see [Paper wrap templates](#paper-wrap-templates-knee-tubes) |
 | `fixture_left/centre/right.step/.stl`, `fixture.FCStd` | 3D-printable welding/tack fixture in 3 dowelled sections, see [Welding fixture](#welding-fixture-3d-printed) |
 | `gearbox_bracket_original.step/.stl`, `gearbox_bracket_modified.*`, `gearbox_bracket.FCStd` | Earlier work: rough model of the scanned *original* sheet part, and a version with the hole moved |
 | `scripts/` | Everything is generated: `build_box_bracket.py` (bracket, parts, STL/STEP/FCStd), `build_fixture.py`, `build_bracket.py` (original), `build_channel_bracket.py` (earlier channel variant), `verify.py` and the scan-derived inputs (`data.json`, `frame.json`, `holes.json`, `scan_sample.npy`) |
@@ -48,6 +49,18 @@ Sources: [Classic Z Car Club: 240SX FS5W71C into 280Z](https://www.classiczcars.
 | `docs/DEV_NOTES.md` | Running log of the design iterations and decisions |
 
 The raw scan is not included.
+
+## Paper wrap templates (knee tubes)
+
+![Knee tube R wrap template](templates/knee_wrap_R.png)
+
+`templates/knee_wrap_templates.pdf` (A4, **print at 100 %**; page 1 right knee, page 2 left knee, which is the mirror image) and `knee_wrap_R/L.png`. Each page is the outer surface of the 40 x 40 x 3 tube (R6 corners assumed) unrolled flat: 149.7 mm round the tube, plus 8 mm repeat each side for the seam.
+
+- Start from a square-cut piece of stock at least **75 mm** long. Wrap the paper printed side out, black end edge on the square end, seam on the bottom flat, tape it.
+- Mark through the paper (or scribe along the lines): **red** = mitre to the seat tube, **blue** = R19.6 cut-out around the end cylinder, **green** = R34 round clearance, hatched = waste. Dashed lines are the corner tangents, to check the wrap has not twisted.
+- The mitre plane and the cylinder cuts are not perpendicular to the tube wall, so the lines are only the outer-surface edge: cut the mitre in its plane and the two circular cuts parallel to the bore (Y), then dress to the line.
+- Check the lengths against `cut_list.txt`: at the sharp corners the mitre is 47.2 / 61.6 / 62.1 / 76.4 mm from the end plane, and the template reproduces those (checked in the script).
+- Regenerate: `python3 scripts/build_wrap_templates.py` (needs only numpy and matplotlib). It follows `ROUND_OUT`, `ACC_R`, `HOLE_SHIFT`, etc.
 
 ## Welding fixture (3D printed)
 
