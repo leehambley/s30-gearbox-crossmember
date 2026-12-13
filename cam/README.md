@@ -35,10 +35,10 @@ X0 Y0 is the bore axis of the end cylinder seen from above; Z0 is the top of the
 
 | | in front of A's back face | from A's left end (seen from the front) |
 |---|---|---|
-| R setup 1 | 26.0 mm | 67.8 mm |
-| R setup 2 | 18.0 mm | -5.0 mm (axis is 5 mm left of A's end) |
-| L setup 1 | 26.0 mm | 21.7 mm |
-| L setup 2 | 18.0 mm | 67.7 mm |
+| R setup 1 | 22.0 mm | 61.8 mm |
+| R setup 2 | 14.0 mm | -11.0 mm (axis is 11 mm left of A's end) |
+| L setup 1 | 22.0 mm | 15.7 mm |
+| L setup 2 | 14.0 mm | 61.7 mm |
 
 Probe the real pads after printing rather than trusting these; they are only as good as the print.
 
@@ -58,13 +58,13 @@ Grey: the sawn blank (translucent). Orange: fixed pad A. Blue: moving pad B. Gre
 
 | File | What |
 |---|---|
-| `knee_R_setup1.FCStd`, `knee_R_setup2.FCStd` (and `L`) | FreeCAD document: finished knee, blank, both jaws, and a CAM Job with tool controller and the Pocket op |
+| `knee_R_setup1.FCStd`, `knee_R_setup2.FCStd` (and `L`) | FreeCAD document: finished knee, blank, both pads, and a CAM Job with tool controller and the Pocket op |
 | `knee_R_setup1.ngc`, ... | The same Job posted with the stock `linuxcnc` post processor (sample only) |
-| `jaw_knee_*` | Printable vice jaws (see above) |
+| `jaw_knee_*` | Printable wedge pads (see above) |
 
 ## Known limits
 
 1. **Entry and air cutting are FreeCAD CAM defaults.** The Pocket starts with a tiny Ø2 helix at the bore centre and clears the whole disc down to the floor (the stock is a bounding box rather than the tube). Add a ramp-entry dressup and limit the pocket area when you set your real tools.
 2. **Pads are untested against a real tube.** The lips follow the nominal blank (+0.3 mm clearance, stair-stepped by 1.5 mm); shim the clamp if the tube rocks.
-3. **Clamping across two flats with a 12.1° wedge relies on friction** (jaw normal vs flat normal), plus the sloped pocket end walls. Do not take heavy cuts until you have tried it on scrap.
+3. **The tube sits on a 12.1° wedge, so grip relies on friction** plus the pad lips. Do not take heavy cuts until you have tried it on scrap.
 4. The mitre end and square end are sawn and filed, not milled.
