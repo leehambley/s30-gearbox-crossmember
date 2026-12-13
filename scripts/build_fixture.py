@@ -1,5 +1,5 @@
-# 3D-printable welding/tack fixture for the box bracket: 3 sections (left/centre/right) joined by 6 mm dowels.
-# Run after build_box_bracket.py:  freecadcmd scripts/build_fixture.py     env: BORE=16 (nominal cylinder bore, CHANGE when measured) CLR=0.4
+# 3D-printable welding/tack fixture for the box bracket: 3 sections (left/centre/right) joined by 5 mm pins in 5.2 mm sockets.
+# Run after build_box_bracket.py:  freecadcmd scripts/build_fixture.py     env: BORE=34.1 (poly bush bore, CHANGE if remeasured) CLR=0.4
 import FreeCAD as App, Part, os, sys, math, struct
 from FreeCAD import Vector as V
 sys.stdout.reconfigure(line_buffering=True)

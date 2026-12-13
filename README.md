@@ -41,13 +41,36 @@ Sources: [Classic Z Car Club: 240SX FS5W71C into 280Z](https://www.classiczcars.
 | `box_bracket.step` / `.stl` / `.FCStd` | Assembled bracket. The `.FCStd` also holds each part twice: `Assy_*` (assembled) and `CAM_*` (laid flat for machining), plus `PolyBush_*`/`Sleeve_*` render stand-ins |
 | `parts/*.step`, `parts/parts_list.txt` | One solid per part for stock cutting and CAM: `seat_tube`, `knee_tube_R/L`, `bush_cylinder_R/L`. Min corner at origin; stock sizes listed (+2 mm/side) |
 | `cut_list.txt` | Seat-tube mitre angles and edge lengths. The knee-tube lines are the mitred prism lengths *before* the cylinder cutout and clearance, so treat them as stock lengths |
-| `fixture_left/centre/right.step/.stl`, `fixture.FCStd` | 3D-printable welding/tack fixture in 3 sections (dowelled, ~220 mm bed). Cradles are cut from the real tube shapes +0.4 mm; locates the seat hole and the bush bore (`BORE`, default 34.1) |
+| `fixture_left/centre/right.step/.stl`, `fixture.FCStd` | 3D-printable welding/tack fixture in 3 dowelled sections, see [Welding fixture](#welding-fixture-3d-printed) |
 | `gearbox_bracket_original.step/.stl`, `gearbox_bracket_modified.*`, `gearbox_bracket.FCStd` | Earlier work: rough model of the scanned *original* sheet part, and a version with the hole moved |
 | `scripts/` | Everything is generated: `build_box_bracket.py` (bracket, parts, STL/STEP/FCStd), `build_fixture.py`, `build_bracket.py` (original), `build_channel_bracket.py` (earlier channel variant), `verify.py` and the scan-derived inputs (`data.json`, `frame.json`, `holes.json`, `scan_sample.npy`) |
 | `render/` | Flyaround (GIF/MP4), profile views, overview, fixture render |
 | `docs/DEV_NOTES.md` | Running log of the design iterations and decisions |
 
 The raw scan is not included.
+
+## Welding fixture (3D printed)
+
+![Fixture with the bracket in place](render/fixture_with_bracket.png)
+
+Holds the tubes and cylinders in position for tacking. The bracket sits seat-face up. Built from the same geometry as the bracket (rebuilt together; run `build_fixture.py` after `build_box_bracket.py`).
+
+| | |
+|---|---|
+| Files | `fixture_left.stl`, `fixture_centre.stl`, `fixture_right.stl` (+ `.step`, `fixture.FCStd`) |
+| Sections | 3: left (x -152..-50), centre (-50..50), right (50..152); left and right are mirror images |
+| Size per section | left/right **102 x 134 x 95.8 mm**, centre **100 x 134 x 64 mm** (X x Y x Z) |
+| Assembled | about 304 x 134 x 96 mm |
+| Minimum printer | **110 x 140 mm bed, 100 mm Z height**; fits a 220 x 220 x 250 machine with room to spare |
+| Material volume | left/right 280 cm³ each, centre 92 cm³ (650 cm³ total; roughly 0.8 kg solid PLA, far less at 15-20 % infill) |
+| Orientation | Print as modelled: flat underside on the bed, no rotation. The underside has lightening pockets that leave a 4 mm floor and ribs |
+| Supports | Only needed under the two bore stubs (horizontal, Ø33.6 x 18 mm, cantilevered off the uprights) |
+| Cradles | Cut from the real tube and cylinder shapes grown by **0.4 mm** (`CLR`) so the parts drop in without force |
+| Bush bore | Stubs are Ø33.6 for the nominal Ø34.1 bore (`BORE`, bore less 0.5 mm); change `BORE` if you remeasure |
+| Seat hole | Ø10.4 pin on a Ø22 boss locates the Ø10.9 hole through the top wall (the pin passes through the bottom slot) |
+| Joints | Horizontal Ø5.2 x 14 mm sockets, two per joint face (y = -45 and +15, 5 mm above the bed). Use four 5 mm pins about 26 mm long, or cut-off 5 mm rod |
+
+Known issue: the fixture overlaps the bracket by about 63 mm³ in total at the mitre faces (a thin sliver of a few tenths of a mm). Trim it with a scraper or ignore it; it does not affect fit.
 
 ## Rebuild
 
