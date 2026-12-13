@@ -13,25 +13,25 @@ The knee tube blank is the 40 x 40 x 3 R6 tube **already sawn** to the mitre and
 
 Check made in the script: setup 1 then setup 2 applied to the blank reproduces the knee tube of `box_bracket.step` exactly (volume difference 0.00 mm³), for both R and L. R is the knee at x > 0; L is its mirror image.
 
-## Holding it in a normal vice: printed jaws
+## Holding it in a normal vice: printed wedge pads
 
-With the cut axis vertical the tube axis is 34.5° above horizontal and the top/bottom flats of the tube are only **12.1° off vertical**, so a normal level vice can grip them if each jaw face is a 12.1° wedge. The jaws do that, and also locate and support the tube:
+With the cut axis vertical the tube axis is 34.5° above horizontal and the top/bottom flats of the tube are only **12.1° off vertical**. The printed parts are two thin **wedge pads** that make those flats parallel to the vice jaws; the clamping force goes from the metal jaws straight through the pads into the tube, not through a bulky printed block.
 
-- **Jaw A (fixed)**: sits against the fixed vice jaw. Its front is a pocket in the shape of the tube silhouette (0.3 mm clearance), swept along the jaw normal so the tube drops in from the open front with nothing to trap it. The pocket back is the top flat (12.1° wedge), the sides locate it, and the sloped end walls carry the mitre end. This is the orientation and support.
-- **Jaw B (moving)**: a plug that slides into the pocket and presses the bottom flat; its back is flat against the moving vice jaw. This is the clamping.
-- The tube is rotated about Z so its flats face the jaws, and the vice closes along machine **Y**, fixed jaw at **+Y**. Jaws reach up to 8 mm below the cutter floor, so the cutter never meets them. Checked: jaws do not overlap the tube, each other, or the cutter's envelope.
-- Put a snug wooden or aluminium plug in the tube end before clamping so the 3 mm walls do not bow.
+- **Pad A (fixed side)** and **pad B (moving side)**: each has a flat vertical back against its metal vice jaw and a 12.1° wedge face on the tube flat. Pad thickness is the wedge only, 23-27 mm in the clamp direction (setup 1) and 23-25 mm (setup 2), so about 50 mm of printed material in series with the tube instead of the earlier 91 mm.
+- **Locating lips:** 12 mm tall lips on each wedge face, the tube silhouette cut out (0.3 mm clearance), locate the tube sideways and at the mitre end and stop it sliding down the wedge. The tube is lowered in between the pads from above, nothing traps it.
+- The tube is rotated about Z so its flats face the jaws; the vice closes along machine **Y**, fixed jaw at **+Y**. Pads reach up to 8 mm below the cutter floor, so the cutter never meets them (checked: no overlap with the tube, each other or the cutter envelope).
+- Put a snug wooden or aluminium plug in the tube before clamping so the 3 mm walls do not bow.
 
-| Setup | Jaw A, print footprint x height | Jaw B, print footprint x height | Vice opening needed |
+| Setup | Pad A footprint x height | Pad B footprint x height | Vice opening needed |
 |---|---|---|---|
-| 1 (rear up) | 89 x 38, 64 mm tall | 71 x 37, 26 mm tall | 74 mm plus the tube insertion clearance |
-| 2 (front up) | 63 x 32, 63 mm tall | 41 x 24, 22 mm tall | 73 mm plus clearance |
+| 1 (rear up) | 77 x 38, 23 mm | 77 x 38, 27 mm | 58 mm plus insertion clearance |
+| 2 (front up) | 51 x 32, 25 mm | 51 x 32, 23 mm | 57 mm plus clearance |
 
-The STLs are `jaw_knee_{R,L}_setup{1,2}_{A_fixed,B_moving}_print.stl`, already rotated with the back face (the one against the vice jaw) flat on the bed, so the pocket opens upward and the walls are within about 12° of vertical: print without supports, 3-4 perimeters, 30-40 % infill (PETG or nylon preferred over PLA for clamping). `jaw_knee_*.step` are the same parts in the machine frame (the CAM Jobs' coordinate system).
+STLs are `jaw_knee_{R,L}_setup{1,2}_{A_fixed,B_moving}_print.stl`, with the back face (against the vice jaw) flat on the bed, so no supports. Print 3-4 perimeters, 30-40 % infill, PETG or nylon preferred over PLA. `jaw_knee_*.step` are the same parts in the machine frame (the CAM Jobs' coordinate system).
 
 ### Work coordinate system (G54)
 
-X0 Y0 is the bore axis of the end cylinder seen from above; Z0 is the top of the blank, 80.7 mm above the jaw bottom in both setups (jaw bottoms sit on the vice bed or parallels). Locate G54 from the printed jaw A: the bore axis is, measured from jaw A,
+X0 Y0 is the bore axis of the end cylinder seen from above; Z0 is the top of the blank, 80.7 mm above the jaw bottom in both setups (jaw bottoms sit on the vice bed or parallels). Locate G54 from the printed pad A: the bore axis is, measured from pad A,
 
 | | in front of A's back face | from A's left end (seen from the front) |
 |---|---|---|
@@ -40,11 +40,11 @@ X0 Y0 is the bore axis of the end cylinder seen from above; Z0 is the top of the
 | L setup 1 | 26.0 mm | 21.7 mm |
 | L setup 2 | 18.0 mm | 67.7 mm |
 
-Probe the real jaws after printing rather than trusting these; they are only as good as the print.
+Probe the real pads after printing rather than trusting these; they are only as good as the print.
 
 ## The setups in situ (FreeCAD screenshots of the right knee)
 
-Grey: the sawn blank (translucent). Orange: fixed jaw A. Blue: moving jaw B. Green: cutting moves of the Pocket op, red: rapids. Views are iso, top, front and right, in the machine frame of each Job. Single views are in `cam/images/`.
+Grey: the sawn blank (translucent). Orange: fixed pad A. Blue: moving pad B. Green: cutting moves of the Pocket op, red: rapids. Views are iso, top, front and right, in the machine frame of each Job. Single views are in `cam/images/`.
 
 **Setup 1, rear (-Y) side up, R34 clearance pocket**
 
@@ -65,6 +65,6 @@ Grey: the sawn blank (translucent). Orange: fixed jaw A. Blue: moving jaw B. Gre
 ## Known limits
 
 1. **Entry and air cutting are FreeCAD CAM defaults.** The Pocket starts with a tiny Ø2 helix at the bore centre and clears the whole disc down to the floor (the stock is a bounding box rather than the tube). Add a ramp-entry dressup and limit the pocket area when you set your real tools.
-2. **Jaws are untested against a real tube.** The pocket follows the nominal blank (+0.3 mm clearance); a sawn mitre that is a little off will not hurt the fit much, but shim the clamp if the tube rocks. Sloped end walls are stair-stepped by 1.5 mm.
+2. **Pads are untested against a real tube.** The lips follow the nominal blank (+0.3 mm clearance, stair-stepped by 1.5 mm); shim the clamp if the tube rocks.
 3. **Clamping across two flats with a 12.1° wedge relies on friction** (jaw normal vs flat normal), plus the sloped pocket end walls. Do not take heavy cuts until you have tried it on scrap.
 4. The mitre end and square end are sawn and filed, not milled.

@@ -41,30 +41,26 @@ def stl(sh, path):
             nn = (vs[b_] - vs[a]).cross(vs[c] - vs[a])
             if nn.Length > 0: nn.normalize()
             fh.write(struct.pack("<12fH", nn.x, nn.y, nn.z, *vs[a], *vs[b_], *vs[c], 0))
+LIP = float(env("LIP", 12)); PAD_MARGIN = 6.0
 def jaws(env_m, grown_m, n_t, zfloor):
-    """3D-printable vice jaws in the setup frame (jaws close along machine Y, fixed jaw at +Y).
-    Fixed jaw A: block against the fixed vice jaw with the tube-shaped pocket cut out (orientation + support), open to the front.
-    Moving jaw B: plug that slides into the pocket and clamps the far flat. Both only reach up to z_jt, below the cutter floor."""
-    z_jt = zfloor - JAW_TOP_GAP
-    sub = env_m.common(Part.makeBox(400, 400, 400, V(-200, -200, z_jt - 400)))
-    sb = sub.BoundBox; z_bed = env_m.BoundBox.ZMin - 6.0
-    x0, x1 = sb.XMin - 10, sb.XMax + 10; yb, yf = sb.YMax + 10, sb.YMin - 8
-    box = Part.makeBox(x1 - x0, yb - yf, z_jt - z_bed, V(x0, yf, z_bed))
-    s = -n_t / np.linalg.norm(n_t); L = (yb - yf) / abs(s[1]) + 6
+    """Thin 3D-printable wedge pads for a normal vice (jaws close along machine Y, fixed jaw at +Y). The metal jaws squeeze straight through the pads onto the
+    tube's two flats. Fixed pad A (behind the top flat) and moving pad B (behind the bottom flat) each have a vertical back against the vice jaw, a 12 deg wedge
+    face on the flat, and LIP mm tall lips (the tube silhouette cut out, 0.3 mm clearance) that locate the tube sideways and at the mitre end.
+    Pads only reach up to z_jt, below the cutter floor."""
+    z_jt = zfloor - JAW_TOP_GAP; z_bed = env_m.BoundBox.ZMin - 6.0
+    sub = env_m.common(Part.makeBox(400, 400, 400, V(-200, -200, z_jt - 400))); sb = sub.BoundBox
+    nn = n_t / np.linalg.norm(n_t); pts = [v.Point for v in env_m.Vertexes]
+    c_top = max(np.dot(nn, [q.x, q.y, q.z]) for q in pts); c_bot = min(np.dot(nn, [q.x, q.y, q.z]) for q in pts)
+    x0, x1 = sb.XMin - 4.0, sb.XMax + 4.0; yA, yB = sb.YMax + PAD_MARGIN, sb.YMin - PAD_MARGIN
+    def half(c, sign):          # region {sign * (nn.p - c) >= 0}
+        h = Part.makeBox(800, 800, 800, V(-400, -400, 0)); h.Placement = App.Placement(V(*(nn * c)), App.Rotation(V(0, 0, 1), V(*(nn * sign)))); return h
     gcut = grown_m.common(Part.makeBox(400, 400, 400, V(-200, -200, z_jt + 1 - 400)))
-    ecut = env_m.common(Part.makeBox(400, 400, 400, V(-200, -200, z_jt + 1 - 400)))
-    A = box; A_exact = box; t = 0.0
-    while t < L:
-        mv = V(*(s * t)); A = A.cut(gcut.translated(mv)); A_exact = A_exact.cut(ecut.translated(mv)); t += SWEEP
-    pts = [v.Point for v in env_m.Vertexes]; c_bot = min(np.dot(n_t, [p.x, p.y, p.z]) for p in pts)
-    swept = box.cut(A_exact)                                                                   # volume swept by the tube silhouette inside the block
-    nn = n_t / np.linalg.norm(n_t)
-    half = Part.makeBox(600, 600, 600, V(-300, -300, 0)); half.Placement = App.Placement(V(*(nn * (c_bot - 0.2))), App.Rotation(V(0, 0, 1), V(*(-nn))))
-    plug = swept.common(half)
-    ff = [f for f in plug.Faces if f.Surface.__class__.__name__ == "Plane" and abs(f.normalAt(0, 0).y + 1) < 1e-3 and abs(f.CenterOfMass.y - yf) < 1e-3]
-    B = plug
-    for f in ff: B = B.fuse(f.extrude(V(0, -10.0, 0)))
-    return A.removeSplitter(), B.removeSplitter(), {"z_jt": z_jt, "z_bed": z_bed, "y_back": yb, "y_front": yf, "B_back": yf - 10.0, "span": yb - (yf - 10.0)}
+    boxA = Part.makeBox(x1 - x0, 45.0, z_jt - z_bed, V(x0, yA - 45.0, z_bed)).common(half(c_top - LIP, +1))
+    boxB = Part.makeBox(x1 - x0, 45.0, z_jt - z_bed, V(x0, yB, z_bed)).common(half(c_bot + LIP, -1))
+    A, B = boxA, boxB; tt = 0.0
+    while tt < LIP + 4.0:
+        A = A.cut(gcut.translated(V(*(-nn * tt)))); B = B.cut(gcut.translated(V(*(nn * tt)))); tt += SWEEP
+    return A.removeSplitter(), B.removeSplitter(), {"z_jt": z_jt, "z_bed": z_bed, "y_back": yA, "y_front": yB, "B_back": yB, "span": yA - yB}
 summary = []
 for sx, side in ((+1, "R"), (-1, "L")):
     blank = knee_h if sx > 0 else knee_h.mirror(V(0, 0, 0), V(1, 0, 0))
