@@ -18,14 +18,21 @@ YP0, YP1 = YC - LEN / 2, YC + LEN / 2            # plate planes (y = -19.8 / 22.
 import Path.Main.Job as PJ, Path.Op.Pocket as PK, Path.Tool.Controller as TC
 import Path.Post.Processor as PP
 
-def xform(sh, setup, sx, ytop):
+def frame(setup, sx, ytop):
+    """global -> machine: bore axis at X0 Y0, Z up = cut direction, Z0 at the top of the blank, then rotated about Z so the tube's top/bottom flats
+    (normal ez_b) face the vice jaws (jaws close along machine Y, fixed jaw at +Y)."""
     if setup == 1: R = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float); t = np.array([-sx * XC, -ZC, ytop])      # z' = -y + ytop
     else:          R = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float); t = np.array([-sx * XC, ZC, -ytop])      # z' =  y - ytop
+    ez = np.array([ns["ez_b"][0] * sx, ns["ez_b"][1], ns["ez_b"][2]]); v = R @ ez
+    phi = math.pi / 2 - math.atan2(v[1], v[0]); Rz = np.array([[math.cos(phi), -math.sin(phi), 0], [math.sin(phi), math.cos(phi), 0], [0, 0, 1]])
+    return Rz @ R, Rz @ t, Rz @ R @ ez, math.degrees(phi)
+def xform(sh, setup, sx, ytop):
+    R, t, _, _ = frame(setup, sx, ytop)
     m = App.Matrix(R[0, 0], R[0, 1], R[0, 2], t[0], R[1, 0], R[1, 1], R[1, 2], t[1], R[2, 0], R[2, 1], R[2, 2], t[2], 0, 0, 0, 1)
-    return sh.transformGeometry(m) if False else sh.copy().transformShape(m)
+    return sh.copy().transformShape(m)
 def cyl(r, y0, y1): return Part.makeCylinder(r, y1 - y0, V(XC, y0, ZC), V(0, 1, 0))
 
-CLR, SLAB_T, MARGIN, BLK_H = 0.3, 12.0, 14.0, float(env("CRADLE_H", 8))
+CLR = 0.3; JAW_H = float(env("JAW_H", 38)); JAW_TOP_GAP = 8.0; SWEEP = 1.5
 def stl(sh, path):
     vs, fs = sh.tessellate(0.1)
     with open(path, "wb") as fh:
@@ -34,83 +41,30 @@ def stl(sh, path):
             nn = (vs[b_] - vs[a]).cross(vs[c] - vs[a])
             if nn.Length > 0: nn.normalize()
             fh.write(struct.pack("<12fH", nn.x, nn.y, nn.z, *vs[a], *vs[b_], *vs[c], 0))
-def overhang_columns(fx, env_m, step=3.0):
-    """Count XY columns where fixture material lies ABOVE the workpiece (would trap it: it could not be lowered in)."""
-    bb = env_m.BoundBox; n = 0; tot = 0; z0, z1 = bb.ZMin - 60, bb.ZMax + 5
-    x = bb.XMin
-    while x <= bb.XMax:
-        y = bb.YMin
-        while y <= bb.YMax:
-            ln = Part.makeLine(V(x, y, z0), V(x, y, z1)); e = env_m.common(ln)
-            if e.Length > 0.01:
-                tot += 1; ezmin = min(v.Z for v in e.Vertexes); f = fx.common(ln)
-                if f.Length > 0.01 and max(v.Z for v in f.Vertexes) > ezmin + 0.05: n += 1
-            y += step
-        x += step
-    return n, tot
-def col_z(env_m, x, y, z0, z1):
-    e = env_m.common(Part.makeLine(V(x, y, z0), V(x, y, z1)))
-    return (min(v.Z for v in e.Vertexes), max(v.Z for v in e.Vertexes)) if e.Length > 0.01 and e.Vertexes else None
-def cradle(env_m, grown_m, relief, zfloor, r_pocket):
-    """Open-top cradle in the setup frame (same WCS as the toolpaths): base slab + saddle blocks in strips across X (each only BLK_H above the
-    lowest point of its strip, so it can never trap the tube) + 2 hold-down straps (conformal underside, M6 posts) at the far end + support pillars
-    under the tube near the pocket. Returns (fixture, [straps], info)."""
-    bb = env_m.BoundBox; zs = bb.ZMin - 8.0                                   # slab top
-    z0, z1 = bb.ZMin - 60, bb.ZMax + 5
-    slab = Part.makeBox(bb.XLength + 2 * MARGIN + 20, bb.YLength + 2 * MARGIN + 20, SLAB_T, V(bb.XMin - MARGIN - 10, bb.YMin - MARGIN - 10, zs - SLAB_T))
-    fx = slab; strips = []; x = bb.XMin + 3.0
-    while x < bb.XMax - 6:
-        sw = 14.0; part = env_m.common(Part.makeBox(sw, bb.YLength + 40, bb.ZLength + 40, V(x, bb.YMin - 20, bb.ZMin - 20)))
-        if part.Volume > 50:
-            pb = part.BoundBox; strips.append((x, sw, pb))
-            fx = fx.fuse(Part.makeBox(sw, pb.YLength + 16, pb.ZMin + BLK_H - zs, V(x, pb.YMin - 8, zs)))
-        x += 24.0
-    # support pillars: tube underside near the pocket but well below the cutter floor, spaced >= 24 mm apart, conformal tops (cut by the grown workpiece below)
-    cands = []
-    for gx in np.arange(bb.XMin, bb.XMax, 3.0):
-        for gy in np.arange(bb.YMin, bb.YMax, 3.0):
-            zz = col_z(env_m, gx, gy, z0, z1)
-            if zz and zz[0] < zfloor - 12 and math.hypot(gx, gy) < 55: cands.append((math.hypot(gx, gy), gx, gy, zz[0]))
-    cands.sort(); pill = []
-    for d, gx, gy, zu in cands:
-        if all(math.hypot(gx - q[1], gy - q[2]) >= 24 for q in pill) and len(pill) < 3 and zu + 5 - zs > 6: pill.append((d, gx, gy, zu))
-    for d, gx, gy, zu in pill: fx = fx.fuse(Part.makeCylinder(8.0, zu + 5 - zs, V(gx, gy, zs)))
-    # hold-down straps at the two strips furthest from the pocket
-    straps = []; cand = []
-    def rect_clear(x0_, x1_, y0_, y1_):                                         # strap + posts footprint must stay outside the cutter disc (+2 mm)
-        dx = max(x0_, 0, -x1_); dy = max(y0_, 0, -y1_); return math.hypot(dx, dy) > r_pocket + 2.0
-    for (sx_, sw, pb) in strips:                                               # bars across the tube along Y, in the X strips
-        r_ = (sx_ + 1.0, sx_ + sw - 1.0, pb.YMin - 26.0, pb.YMax + 26.0)
-        if rect_clear(*r_): cand.append(("Y", r_, pb.ZMax, pb))
-    yy = bb.YMin + 3.0
-    while yy < bb.YMax - 6:                                                    # bars along X, in Y strips
-        part = env_m.common(Part.makeBox(bb.XLength + 40, 14.0, bb.ZLength + 40, V(bb.XMin - 20, yy, bb.ZMin - 20)))
-        if part.Volume > 50:
-            pb = part.BoundBox; r_ = (pb.XMin - 26.0, pb.XMax + 26.0, yy + 1.0, yy + 13.0)
-            if rect_clear(*r_): cand.append(("X", r_, pb.ZMax, pb))
-        yy += 12.0
-    cand.sort(key=lambda c: -math.hypot((c[1][0] + c[1][1]) / 2, (c[1][2] + c[1][3]) / 2))
-    chosen = []
-    def disjoint(r, q): return r[1] + 4 < q[0] or q[1] + 4 < r[0] or r[3] + 4 < q[2] or q[3] + 4 < r[2]    # footprints (incl. posts) at least 4 mm apart
-    for c in cand:
-        if len(chosen) < 2 and all(disjoint(c[1], q[1]) for q in chosen): chosen.append(c)
-    far = []
-    for (ori, (x0_, x1_, y0_, y1_), zt, pb) in chosen:
-        zb = zt - 5.0
-        strap = Part.makeBox(x1_ - x0_, y1_ - y0_, 12.0, V(x0_, y0_, zb)).cut(env_m)
-        posts = [(x0_ + (x1_ - x0_) / 2, y0_ + 8.0), (x0_ + (x1_ - x0_) / 2, y1_ - 8.0)] if ori == "Y" else [(x0_ + 8.0, y0_ + (y1_ - y0_) / 2), (x1_ - 8.0, y0_ + (y1_ - y0_) / 2)]
-        for (cx_, cy_) in posts:
-            ps = (x1_ - x0_, 16.0) if ori == "Y" else (16.0, y1_ - y0_)
-            fx = fx.fuse(Part.makeBox(ps[0], ps[1], zb - 0.3 - zs, V(cx_ - ps[0] / 2, cy_ - ps[1] / 2, zs)))      # post, 0.3 below the strap so bolting preloads it
-            fx = fx.cut(Part.makeCylinder(2.5, 16.0, V(cx_, cy_, zb - 0.3 - 16.0)))                              # M6 tap drill
-            strap = strap.cut(Part.makeCylinder(3.3, 14.0, V(cx_, cy_, zb - 1.0)))                               # M6 clearance
-        straps.append(strap); far.append((ori, (x0_ + x1_) / 2, (y0_ + y1_) / 2, x1_ - x0_, y1_ - y0_))
-    fx = fx.cut(grown_m)
-    for hx in (-1, 1):
-        for hy in (-1, 1):                                                     # 4 x clearance holes for M6 T-bolts / toe clamps
-            fx = fx.cut(Part.makeCylinder(3.3, SLAB_T + 2, V(bb.Center.x + hx * (bb.XLength / 2 + MARGIN + 5), bb.Center.y + hy * (bb.YLength / 2 + MARGIN + 5), zs - SLAB_T - 1)))
-    if relief: fx = fx.cut(relief)
-    return fx.removeSplitter(), straps, {"pillars": [(round(q[1], 1), round(q[2], 1)) for q in pill], "straps": [(s[0], round(s[1], 1), round(s[2], 1)) for s in far]}
+def jaws(env_m, grown_m, n_t, zfloor):
+    """3D-printable vice jaws in the setup frame (jaws close along machine Y, fixed jaw at +Y).
+    Fixed jaw A: block against the fixed vice jaw with the tube-shaped pocket cut out (orientation + support), open to the front.
+    Moving jaw B: plug that slides into the pocket and clamps the far flat. Both only reach up to z_jt, below the cutter floor."""
+    z_jt = zfloor - JAW_TOP_GAP
+    sub = env_m.common(Part.makeBox(400, 400, 400, V(-200, -200, z_jt - 400)))
+    sb = sub.BoundBox; z_bed = env_m.BoundBox.ZMin - 6.0
+    x0, x1 = sb.XMin - 10, sb.XMax + 10; yb, yf = sb.YMax + 10, sb.YMin - 8
+    box = Part.makeBox(x1 - x0, yb - yf, z_jt - z_bed, V(x0, yf, z_bed))
+    s = -n_t / np.linalg.norm(n_t); L = (yb - yf) / abs(s[1]) + 6
+    gcut = grown_m.common(Part.makeBox(400, 400, 400, V(-200, -200, z_jt + 1 - 400)))
+    ecut = env_m.common(Part.makeBox(400, 400, 400, V(-200, -200, z_jt + 1 - 400)))
+    A = box; A_exact = box; t = 0.0
+    while t < L:
+        mv = V(*(s * t)); A = A.cut(gcut.translated(mv)); A_exact = A_exact.cut(ecut.translated(mv)); t += SWEEP
+    pts = [v.Point for v in env_m.Vertexes]; c_bot = min(np.dot(n_t, [p.x, p.y, p.z]) for p in pts)
+    swept = box.cut(A_exact)                                                                   # volume swept by the tube silhouette inside the block
+    nn = n_t / np.linalg.norm(n_t)
+    half = Part.makeBox(600, 600, 600, V(-300, -300, 0)); half.Placement = App.Placement(V(*(nn * (c_bot - 0.2))), App.Rotation(V(0, 0, 1), V(*(-nn))))
+    plug = swept.common(half)
+    ff = [f for f in plug.Faces if f.Surface.__class__.__name__ == "Plane" and abs(f.normalAt(0, 0).y + 1) < 1e-3 and abs(f.CenterOfMass.y - yf) < 1e-3]
+    B = plug
+    for f in ff: B = B.fuse(f.extrude(V(0, -10.0, 0)))
+    return A.removeSplitter(), B.removeSplitter(), {"z_jt": z_jt, "z_bed": z_bed, "y_back": yb, "y_front": yf, "B_back": yf - 10.0, "span": yb - (yf - 10.0)}
 summary = []
 for sx, side in ((+1, "R"), (-1, "L")):
     blank = knee_h if sx > 0 else knee_h.mirror(V(0, 0, 0), V(1, 0, 0))
@@ -136,23 +90,23 @@ for sx, side in ((+1, "R"), (-1, "L")):
         if setup == 2:
             eenv = eenv.cut(mir(cyl(ACC_R, YP0 - ACC_D, YP0))); genv = genv.cut(mir(cyl(ACC_R - CV, YP0 - ACC_D - 1, YP0 - CV)))
         e_m, g_m = xform(eenv, setup, sx, ytop), xform(genv, setup, sx, ytop)
-        relief = Part.makeCylinder(r_pocket + 2, 200, V(0, 0, zfloor - 1.5))                       # keep the cutter's whole envelope clear of the fixture
-        fx, straps, info = cradle(e_m, g_m, relief, zfloor, r_pocket); fb = fx.BoundBox
-        print('   support pillars (x,y):', info['pillars'], ' straps (x centre, y from, y to):', info['straps'])
-        sdoc = App.newDocument('strap_tmp')
-        for k, sp in enumerate(straps, 1):
-            so = sdoc.addObject('Part::Feature', 'strap'); so.Shape = sp; Part.export([so], os.path.join(OUT, 'strap_knee_%s_setup%d_%d.step' % (side, setup, k)))
-            print('   strap %d: %.0f x %.0f x %.0f mm, valid %s, overlap with workpiece %.2f mm3' % (k, sp.BoundBox.XLength, sp.BoundBox.YLength, sp.BoundBox.ZLength, sp.isValid(), sp.common(e_m).Volume))
-        App.closeDocument(sdoc.Name)
-        print("   fixture: %d solid(s), valid %s, %.0f x %.0f x %.0f mm, %.0f cm3, overlap with workpiece %.2f mm3, with tool envelope above the pocket floor %.2f mm3" % (len(fx.Solids), fx.isValid(), fb.XLength, fb.YLength, fb.ZLength, fx.Volume / 1000, fx.common(e_m).Volume, fx.common(Part.makeCylinder(r_pocket, 200, V(0, 0, zfloor - 0.5))).Volume))
-        Part.export([type("O", (), {})] if False else [], "") if False else None
-        fxd = App.newDocument("fx_tmp"); fo = fxd.addObject("Part::Feature", "fixture"); fo.Shape = fx; Part.export([fo], os.path.join(OUT, "fixture_knee_%s_setup%d.step" % (side, setup))); App.closeDocument(fxd.Name)
-        stl(fx, os.path.join(OUT, "fixture_knee_%s_setup%d.stl" % (side, setup)))
-        oh = overhang_columns(fx, e_m); print("   fixture overhang check: %d of %d workpiece columns have fixture material above the workpiece" % oh)
+        _, _, n_t, phi = frame(setup, sx, ytop)
+        JA, JB, info = jaws(e_m, g_m, n_t, zfloor)
+        print("   rotated %.1f deg about Z so the top/bottom flats face the jaws; flat tilt from vertical %.1f deg" % (phi, math.degrees(math.asin(abs(n_t[2])))))
+        print("   jaws: z_jt %.1f z_bed %.1f, fixed jaw back y=%.1f, moving jaw back y=%.1f, span %.1f mm" % (info["z_jt"], info["z_bed"], info["y_back"], info["B_back"], info["span"]))
+        ab = JA.BoundBox
+        print("   G54 relative to the fixed jaw A: Y0 is %.1f mm in front of its back face, X0 is %.1f mm from its left end (seen from the front), Z0 is %.1f mm above the jaw bottom" % (info["y_back"], -ab.XMin, -info["z_bed"]))
+        for nm_, jw, rx in (("A_fixed", JA, -90.0), ("B_moving", JB, 90.0)):
+            jb = jw.BoundBox
+            print("   jaw %s: %d solid(s), valid %s, %.0f x %.0f x %.0f mm, %.0f cm3, overlap with tube %.2f mm3, with cutter above floor %.2f mm3" % (nm_, len(jw.Solids), jw.isValid(), jb.XLength, jb.YLength, jb.ZLength, jw.Volume / 1000, jw.common(e_m).Volume, jw.common(Part.makeCylinder(r_pocket, 300, V(0, 0, zfloor - 0.5))).Volume))
+            fxd = App.newDocument("fx_tmp"); fo = fxd.addObject("Part::Feature", nm_); fo.Shape = jw; Part.export([fo], os.path.join(OUT, "jaw_knee_%s_setup%d_%s.step" % (side, setup, nm_))); App.closeDocument(fxd.Name)
+            pr = jw.copy(); pr.rotate(V(0, 0, 0), V(1, 0, 0), rx); pr.translate(V(-pr.BoundBox.XMin, -pr.BoundBox.YMin, -pr.BoundBox.ZMin))      # back face (against the vice jaw) flat on the print bed
+            stl(pr, os.path.join(OUT, "jaw_knee_%s_setup%d_%s_print.stl" % (side, setup, nm_)))
+            print("   print orientation %s: footprint %.0f x %.0f mm, height %.0f mm" % (nm_, pr.BoundBox.XLength, pr.BoundBox.YLength, pr.BoundBox.ZLength))
+        print("   jaws overlap each other %.2f mm3, fixed jaw vs moving jaw gap check done" % JA.common(JB).Volume)
         doc = App.newDocument("Knee%s_S%d" % (side, setup))
         mp = doc.addObject("Part::Feature", "Knee_%s_final" % side); mp.Shape = m_final
-        ff = doc.addObject("Part::Feature", "Fixture_%s_setup%d" % (side, setup)); ff.Shape = fx
-        for k, sp in enumerate(straps, 1): doc.addObject("Part::Feature", "Strap%d_%s_setup%d" % (k, side, setup)).Shape = sp
+        doc.addObject("Part::Feature", "JawFixed_%s_setup%d" % (side, setup)).Shape = JA; doc.addObject("Part::Feature", "JawMoving_%s_setup%d" % (side, setup)).Shape = JB
         mb = doc.addObject("Part::Feature", "Blank_%s_setup%d" % (side, setup)); mb.Shape = m_blank
         hp = doc.addObject("Part::Feature", "PocketFloor"); hp.Shape = disc
         job = PJ.Create("Job_%s_S%d" % (side, setup), [mb, hp]); job.Label = "Knee %s - setup %d (%s side up)" % (side, setup, "rear -Y" if setup == 1 else "front +Y")
