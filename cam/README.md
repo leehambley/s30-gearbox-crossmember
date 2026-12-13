@@ -42,6 +42,18 @@ X0 Y0 is the bore axis of the end cylinder seen from above; Z0 is the top of the
 
 Probe the real jaws after printing rather than trusting these; they are only as good as the print.
 
+## The setups in situ (FreeCAD screenshots of the right knee)
+
+Grey: the sawn blank (translucent). Orange: fixed jaw A. Blue: moving jaw B. Green: cutting moves of the Pocket op, red: rapids. Views are iso, top, front and right, in the machine frame of each Job. Single views are in `cam/images/`.
+
+**Setup 1, rear (-Y) side up, R34 clearance pocket**
+
+![setup 1](images/setup1_sheet.png)
+
+**Setup 2, front (+Y) side up, R19.6 cut-out**
+
+![setup 2](images/setup2_sheet.png)
+
 ## Files
 
 | File | What |
