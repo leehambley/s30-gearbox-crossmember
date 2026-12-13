@@ -1,0 +1,6 @@
+part, qty, bounding box in CAM orientation X x Y x Z (mm), suggested stock (+2 mm per side), volume mm3
+seat_tube, 1, 211.8 x 40.0 x 40.0, 216 x 44 x 44, 67806
+knee_tube_R, 1, 78.7 x 65.1 x 46.6, 83 x 69 x 51, 17249
+bush_cylinder_R, 1, 39.2 x 39.2 x 42.0, 43 x 43 x 46, 12331
+knee_tube_L, 1, 78.7 x 65.1 x 46.6, 83 x 69 x 51, 17249
+bush_cylinder_L, 1, 39.2 x 39.2 x 42.0, 43 x 43 x 46, 12331

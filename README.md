@@ -1,0 +1,70 @@
+# S30 gearbox crossmember (Nissan FS5W71B / FS5W71C 5-speed)
+
+A home-buildable replacement gearbox crossmember for a **Datsun 240Z/260Z/280Z (S30) chassis**, for fitting the common **Nissan FS5W71B / FS5W71C 5-speed** (the S13-era 240SX / 200SX family box) in place of the original. Built from 40×40×3 box tube, two bored end cylinders and nothing else: cut, mitre, weld, drill.
+
+![flyaround](render/flyaround.gif)
+
+*Rendered with Blender (Cycles). The orange pulse is the poly-bush stand-in; it is not part of the steel.* MP4: [`render/flyaround.mp4`](render/flyaround.mp4).
+
+![profile views](render/profile_views.png)
+![overview](render/box_bracket_overview.png)
+
+## What this is, and where it came from
+
+The original part (a rolled-end pressed-steel channel) was 3D scanned (Revopoint, one-sided surface scan), measured, and remodelled as a rough CAD of the original. The replacement keeps the original's **top seat profile** (where the rubber isolator sits) and its **end-cylinder mounting geometry**, but moves the **central mounting hole 35 mm rearwards** (rear = −Y in the part frame) so the box lands where the S13-pattern gearbox mount needs it, and swaps the sheet channel for something you can weld up at home.
+
+> **Status: untested design.** Dimensions come from a rough scan plus owner measurements. Nothing here has been built, fitted or stress-checked. Check every dimension against your own gearbox, mount and car before cutting steel. No warranty, no safety claims. It carries a drivetrain load.
+
+### Gearbox notes
+The gearbox family is the Nissan **FS5W71B** and **FS5W71C** 5-speed manuals. These were fitted to S13-era (200SX/240SX/180SX/Silvia) cars and are a long-standing swap into S30 Zs. Points collected from owner threads (anecdotal; verify for your own box):
+- the 71B and 71C differ in internals and ratios; owners report the **71C needs bellhousing modification** to mate to an L-series engine while the 71B does not, and that the 71B/F4W71B bellhousings are identical;
+- one report puts the RB20 FS5W71C about 2" shorter than the 240SX box;
+- a 71B case is reported to be swappable onto a 71C.
+
+Sources: [Classic Z Car Club: 240SX FS5W71C into 280Z](https://www.classiczcars.com/topic/49659-90-240sx-fs5w71c-swap-into-75-280z), [HybridZ: bellhousing modifications FS5W71B](https://forums.hybridz.org/topic/69554-gearbox-bellhousing-modifications-fs5w71b), [HybridZ: FS5W71B swap into a 73](https://forums.hybridz.org/topic/128964-fs5w71b-swap-into-a-73-questions), [zhome: Putting a 240SX 5-speed in a 240Z](https://www.zhome.com/ZCMnL/tech/240SX5spd/transmission.htm). The exact box fitted to your car, and its mount pattern, is yours to confirm. The part here is dimensioned to the *scanned original* crossmember, not to a gearbox drawing.
+
+## Design (current)
+
+- **Frame:** origin at the central hole centre, +Z is the hole axis (seat face up), X is the long axis, Y is front–rear (end-cylinder axes run along Y). Rear = −Y.
+- **Seat tube:** 40×40×3 box tube, R6 outer corners (R3 inner), both ends compound-mitred. Straight seat section ≥ 170 mm so the rubber isolator sits on a flat. Seat face at z = 0, **bore axes 21 mm above it** (owner-measured).
+- **Central hole:** Ø10.9, through both faces, exactly **35.0 mm rearward** of the cylinder mid-plane.
+- **Knee tubes ×2:** same tube, mitred to the seat tube (~55° turn: ~44° in plan, ~36° rise), cut out around the end cylinder, then relieved with an R34 × 70 mm round clearance coaxial with each bore, outside both cylinder faces (for the plates / bolt / tool access).
+- **End cylinders ×2:** Ø39.2 × 42 long at x = ±124.5, bored **Ø34.1** for the poly bush (owner-measured; sleeve ID Ø12.65). Sit between two steel plates perpendicular to the tunnel.
+- **Drain / access slot:** 130 × 26 stadium slot through the **bottom** wall of the seat tube only, centred on the hole (opposite the mounting nut). Open tube ends are intentional (cavity wax).
+- **Symmetric** left/right by construction (the scan was not: ~1–3 mm side to side).
+- One valid solid when assembled; ≈1.0 kg of steel.
+
+## Files
+
+| Path | What |
+|---|---|
+| `box_bracket.step` / `.stl` / `.FCStd` | Assembled bracket. The `.FCStd` also holds each part twice: `Assy_*` (assembled) and `CAM_*` (laid flat for machining), plus `PolyBush_*`/`Sleeve_*` render stand-ins |
+| `parts/*.step`, `parts/parts_list.txt` | One solid per part for stock cutting and CAM: `seat_tube`, `knee_tube_R/L`, `bush_cylinder_R/L`. Min corner at origin; stock sizes listed (+2 mm/side) |
+| `cut_list.txt` | Seat-tube mitre angles and edge lengths. The knee-tube lines are the mitred prism lengths *before* the cylinder cutout and clearance, so treat them as stock lengths |
+| `fixture_left/centre/right.step/.stl`, `fixture.FCStd` | 3D-printable welding/tack fixture in 3 sections (dowelled, ~220 mm bed). Cradles are cut from the real tube shapes +0.4 mm; locates the seat hole and the bush bore (`BORE`, default 34.1) |
+| `gearbox_bracket_original.step/.stl`, `gearbox_bracket_modified.*`, `gearbox_bracket.FCStd` | Earlier work: rough model of the scanned *original* sheet part, and a version with the hole moved |
+| `scripts/` | Everything is generated: `build_box_bracket.py` (bracket, parts, STL/STEP/FCStd), `build_fixture.py`, `build_bracket.py` (original), `build_channel_bracket.py` (earlier channel variant), `verify.py` and the scan-derived inputs (`data.json`, `frame.json`, `holes.json`, `scan_sample.npy`) |
+| `render/` | Flyaround (GIF/MP4), profile views, overview, fixture render |
+| `docs/DEV_NOTES.md` | Running log of the design iterations and decisions |
+
+The raw scan is not included.
+
+## Rebuild
+
+Needs [FreeCAD](https://www.freecad.org) (headless `freecadcmd`) and numpy.
+
+```bash
+freecadcmd scripts/build_box_bracket.py     # bracket, parts/, STEP/STL/FCStd, cut_list
+freecadcmd scripts/build_fixture.py         # welding fixture (run after the bracket)
+```
+
+Useful environment variables for `build_box_bracket.py`: `HOLE_SHIFT` (35), `BOX` (40), `WALL` (3), `ROUND_OUT` (6), `ZC` (21), `BUSH_BORE` (34.1), `ACC_R` (34), `ACC_D` (70), `POCKET_L` (130), `POCKET_W` (26), `STRAIGHT` (170), `FLOOR` (0). For the fixture: `BORE`, `CLR`.
+
+## Assumptions to check
+- Seat-tube corner radius R6 is a typical value for 40×40×3, not measured on your stock.
+- Sleeve OD (16 mm) and length in the render stand-ins are assumed.
+- The 35 mm shift is measured from the cylinder mid-plane. The scan's original hole sat ≈1.2 mm behind that plane, so relative to the *original hole* the move is ≈36.2 mm; set `HOLE_SHIFT=36.2` if you want 35 mm from the original hole.
+- No fatigue, weld or crash analysis has been done.
+
+## Licence
+No licence has been chosen. Until one is added, all rights are reserved by the author.
