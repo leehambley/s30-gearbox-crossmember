@@ -25,13 +25,13 @@ Right knee (`images/flat_R_plan.png`; the left knee is mirrored, `images/flat_L_
 
 ## Fit to the reference knee
 
-Applying the vertical cuts of all four setups to the stock and comparing with the reference knee from `box_bracket.step`: material left over 205 mm³ (R) / 209 mm³ (L), over-cut 347 mm³ / 351 mm³, out of 14,843 mm³ removed (1-2 %). The error is the usual one of cutting an inclined surface with a vertical wall: across the 3 mm wall the bevel mismatch is about 3 mm x tan(angle between the cut surface and the cutter axis). Worst cases: the mitre, about 19° off vertical (about 1 mm); the end-cylinder cut-out on the top/bottom faces, 12° (about 0.6 mm), on the side faces, 37° (about 2.3 mm). The weld fixture and filler rod take that up.
+Applying the vertical cuts of all four setups to the stock and comparing with the reference knee from `box_bracket.step`: material left over 205 mm³ (R) / 209 mm³ (L), over-cut 309 mm³ / 313 mm³, out of 14,843 mm³ removed (1-2 %). The error is the usual one of cutting an inclined surface with a vertical wall: across the 3 mm wall the bevel mismatch is about 3 mm x tan(angle between the cut surface and the cutter axis). Worst cases: the mitre, about 19° off vertical (about 1 mm); the end-cylinder cut-out on the top/bottom faces, 12° (about 0.6 mm), on the side faces, 37° (about 2.3 mm). The weld fixture and filler rod take that up.
 
 ## Holding it
 
-- Clamp across two flats. With the tube lying on parallels, set it so the top face stands **at least 8 mm proud of the jaws**: the cut is only 3.5 mm deep and the cutter must not touch the jaws.
-- Put a snug wooden or aluminium plug in the tube so the 3 mm walls do not bow; clamp lightly on later setups, where the walls already have cut-outs.
-- Re-zero Z on the new top face and Y on the centreline after each roll; X0 is the square end face against an end stop.
+- **Plug:** print `plug_knee_tube.stl` (33.6 x 33.6 mm section, R2.8 corners, 72.3 mm long, solid or 30 % infill, PETG) and push it into the tube before clamping. It fills the hollow so the 3 mm walls cannot chatter, burr or crush under the vice, and the cutter (3.5 mm deep) dips 0.5 mm into its top face, so it is a consumable: reprint when its faces are scarred.
+- **Jaw clearance:** clamp on two opposite flats with the top face standing **12 mm proud** of the jaws (`PROUD`). Checked on all 8 posted programs: the lowest cutting Z is -3.5 mm, so the cutter stays **8.5 mm above the jaw tops**. In plan the cutter centre never gets further than 18.2 mm from the centreline (inside the tube), so at most the outer 3.2 mm of the cutter edge overhangs the side flats, always above the jaws.
+- Clamp lightly on later setups, where the walls already have cut-outs. Re-zero Z on the new top face and Y on the centreline after each roll; X0 is the square end face against an end stop.
 
 ## Files
 
@@ -39,11 +39,12 @@ Applying the vertical cuts of all four setups to the stock and comparing with th
 |---|---|
 | `knee_{R,L}_flat{1..4}.FCStd` | FreeCAD document: stock, finished knee, and a CAM Job with tool controller and the Pocket ops (one per region) |
 | `knee_{R,L}_flat{1..4}.ngc` | The same Jobs posted with the stock `linuxcnc` post processor (sample only) |
+| `plug_knee_tube.stl/.step` | Printable plug that supports the tube walls while milling |
 | `images/flat_{R,L}_plan.png` | Plan view of the toolpaths per setup |
 
 ## Known limits
 
-1. **Placeholder tool.** Regions are not trimmed to the tool: slivers narrower than Ø10 mm are left uncut. Regions run 7 mm past the stock edge where they meet it.
+1. **Placeholder tool.** Regions are not trimmed to the tool: slivers narrower than Ø10 mm are left uncut. Regions run 5.5 mm past the stock edge where they meet it.
 2. **Pocket defaults.** Offset clearing with FreeCAD CAM defaults (helix or plunge entry, no ramp dressup). Add them when you set your real tools.
 3. **Vertical walls approximate the inclined cut surfaces** (errors above); no 3D finishing is done.
 4. **The offcut is released on the last pass.** Keep it from falling into the cutter (tabs or a thin skin are not modelled).
