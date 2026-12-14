@@ -19,9 +19,13 @@ The tube lies **flat along X** and is clamped on two opposite flats in a plain v
 
 ## Plan views of the toolpaths (from the posted G-code)
 
-Right knee (`images/flat_R_plan.png`; the left knee is mirrored, `images/flat_L_plan.png`):
+Right knee:
 
 ![R plan](images/flat_R_plan.png)
+
+Left knee (the right knee mirrored in Y):
+
+![L plan](images/flat_L_plan.png)
 
 ## Fit to the reference knee
 
