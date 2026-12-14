@@ -2,6 +2,8 @@
 
 A home-buildable replacement gearbox crossmember for a **Datsun 240Z/260Z/280Z (S30) chassis**, for fitting the common **Nissan FS5W71B / FS5W71C 5-speed** (the S13-era 240SX / 200SX family box) in place of the original. Built from 40×40×3 box tube, two bored end cylinders and nothing else: cut, mitre, weld, drill.
 
+> **Other variant:** an aluminium C-channel version (40×40×3 sharp-cornered channel, Ø35×3 round tube end cylinders, 3 flat CAM setups per knee) is on the [`alu-channel`](https://github.com/leehambley/s30-gearbox-crossmember/tree/alu-channel) branch. This page is the steel box-tube design.
+
 ![flyaround](render/flyaround.gif)
 
 *Rendered with Blender (Cycles). The orange pulse is the poly-bush stand-in; it is not part of the steel.* MP4: [`render/flyaround.mp4`](render/flyaround.mp4).
