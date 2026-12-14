@@ -45,7 +45,7 @@ refl = lambda v, n: v - 2 * np.dot(v, n) * n
 a = np.array([1.0, 0, 0]); ey_a = np.array([0, 1.0, 0]); ez_a = np.array([0, 0, 1.0])
 J = np.array([XS, YH, 0.0])
 FLOOR = int(env("FLOOR", 0))              # 1 = also trim everything below CLEAR_Z beyond the cylinder inner edge (leaves flat plate-like tabs); owner: no clearance needed below, so off
-CLEAR_Z = float(env("CLEAR_Z", -3.6))     # lowest material under the cylinders = where the scanned skirt met them (z=0 is the seat face)
+CLEAR_Z = float(env("CLEAR_Z", 3.5))     # lowest material under the cylinders = where the scanned skirt met them (z=0 is the seat face)
 def frames_for(E):
     Lb = np.linalg.norm(E - J); b = (E - J) / Lb; n = (a + b) / np.linalg.norm(a + b)
     return Lb, b, n, refl(ey_a, n), refl(ez_a, n)

@@ -6,12 +6,12 @@ A home-buildable replacement gearbox crossmember for a **Datsun 240Z/260Z/280Z (
 |---|---|---|
 | Section | 40×40×3 S235 **box tube**, R6 corners | 40×40×3 aluminium **C-channel**, sharp corners; top flange is the seat, web on the front, **open to the rear** |
 | End cylinders | Ø40 bar bored Ø34.1 | Ø35×3 round tube, bore Ø29 (bushes turned down to fit) |
-| Mass | about 1.0 kg | about 0.31 kg (+ 0.14 kg of splice blocks) |
+| Mass | about 1.0 kg | about 0.32 kg (+ 0.14 kg of splice blocks) |
 | Joints | mitred, plain weld | mitred, plus **internal splice blocks** at each mitre |
 | Seat hole | Ø10.9 through both faces, drain slot underneath | Ø10.9 through the top flange only (nut and bolt go in from the open rear) |
 | Knee CAM | flat in a vice, **4 setups** per knee | flat in a vice, **3 setups** per knee, printed support plug |
 | Weld fixture | 3 printed sections, 102×114×84 mm each end | **two free-standing end towers** (the seat tube floats), optional spacer plate, each fits a 256 mm bed |
-| Knee trims | none | wing past the cylinder and the unused panel under it removed, feather tips clipped |
+| Knee-to-cylinder | none | knee end raised so the bottom flange meets the cylinder (441 mm² of weld contact, 241 mm of edge); wing past the cylinder trimmed |
 
 Both variants share: the frame (origin at the central hole, +Z the hole axis), the seat height (bore axes 21 mm above the seat face), the 35 mm rearward hole shift, the R34 access relief around each bore, a sharp ~55° compound mitre turn from the seat tube to the knees, and the same scanned reference of the original part. **Status: untested design.** Nothing here has been built, fitted or stress-checked; check every dimension against your own gearbox, mount and car.
 
@@ -34,7 +34,7 @@ Both variants share: the frame (origin at the central hole, +Z the hole axis), t
 ![aluminium profile views](aluminium/render/profile_views.png)
 
 - Rotated so three faces (top flange, web, bottom flange) carry load; the rear face that did nothing is gone.
-- Internal splice blocks at each mitre, a weak-spot analysis, trimmed knees (no wing past the cylinder, no unused panel under it).
+- Internal splice blocks at each mitre, a weak-spot analysis, trimmed knees (no wing past the cylinder), and a knee end that wraps the cylinder on both the seat-flange and bottom-flange sides.
 - CAM: 3 flat setups per knee with a printed support plug, checked for jaw clearance; fixture: two independent towers.
 - Details, shopping list, CAM and fixture notes: [`aluminium/README.md`](aluminium/README.md).
 

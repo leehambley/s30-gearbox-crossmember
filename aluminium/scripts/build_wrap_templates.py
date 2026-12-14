@@ -9,7 +9,7 @@ env = os.environ.get
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "templates"); os.makedirs(OUT, exist_ok=True)
 B = float(env("BOX", 40)); hb = B / 2; RO = float(env("ROUND_OUT", 0)); SHIFT = float(env("HOLE_SHIFT", 35)); XS = float(env("STRAIGHT", 170)) / 2
 XC, YC, ZC, R_OUT, LEN = 124.5, 1.2, float(env("ZC", 21)), float(env("TUBE_OD", 35.0)) / 2, 42.0
-ACC_R, ACC_D = float(env("ACC_R", 34)), float(env("ACC_D", 70)); CLEAR_Z = float(env("CLEAR_Z", -3.6))
+ACC_R, ACC_D = float(env("ACC_R", 34)), float(env("ACC_D", 70)); CLEAR_Z = float(env("CLEAR_Z", 3.5))
 YH = YC - SHIFT
 refl = lambda v, n: v - 2 * np.dot(v, n) * n
 a = np.array([1.0, 0, 0]); ey_a = np.array([0, 1.0, 0]); ez_a = np.array([0, 0, 1.0]); J = np.array([XS, YH, 0.0])
