@@ -9,7 +9,7 @@ from FreeCAD import Vector as V
 sys.stdout.reconfigure(line_buffering=True)
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, "..", "cam"); os.makedirs(OUT, exist_ok=True)
 src = open(os.path.join(HERE, "build_box_bracket.py")).read().split("\n")
-i = [k for k, l in enumerate(src) if l.startswith("knee = cleared")][0]
+i = [k for k, l in enumerate(src) if l.startswith("kneeL = knee.mirror")][0] - 1                   # run the builder up to (and including) every knee trim / tip clip, so the CAM cuts the final knee
 ns = {"__file__": os.path.join(HERE, "build_box_bracket.py")}
 exec(compile("\n".join(src[:i + 1]), "build_box_bracket(head)", "exec"), ns)
 E, b, ey_b, ez_b, prism, knee_h, knee_ref = ns["E"], ns["b"], ns["ey_b"], ns["ez_b"], ns["prism"], ns["knee_h"], ns["knee"]

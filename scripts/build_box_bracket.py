@@ -86,7 +86,7 @@ KNEE_XTRIM = float(env("KNEE_XTRIM", XC + R_OUT))
 if PROFILE == "channel" and KNEE_XTRIM < 1e3:
     _v0 = knee.Volume; knee = knee.cut(Part.makeBox(100, 400, 400, V(KNEE_XTRIM, -200, -200))).removeSplitter(); print("knee: trimmed %.0f mm3 beyond x = %.1f" % (_v0 - knee.Volume, KNEE_XTRIM))
 # drop material that is far from the load path: the convex hull of the mitre face and the cylinder weld faces, grown by KNEE_HULL mm, is kept; flange wings outside it carry nothing
-KNEE_HULL = float(env("KNEE_HULL", 0.0))      # off by default: it also thins the neck (at +6 mm the end section drops to ~40-140 mm2)
+KNEE_HULL = float(env("KNEE_HULL", 4.0)); HULL_ZMAX = float(env("KNEE_HULL_ZMAX", ZC - R_OUT))      # hull trim only applies below HULL_ZMAX (under the cylinder): above it the same cut thins the neck (+6 mm: end section down to ~40-140 mm2)
 if PROFILE == "channel" and KNEE_HULL > 0:
     from scipy.spatial import ConvexHull
     hp = []
@@ -97,8 +97,9 @@ if PROFILE == "channel" and KNEE_HULL > 0:
     hh = ConvexHull(np.array(hp)); kept = knee
     for e_ in np.unique(np.round(hh.equations, 4), axis=0):
         nv = V(float(e_[0]), float(e_[1]), float(e_[2])); bx_ = Part.makeBox(600, 600, 600, V(-300, -300, -600)); bx_.Placement = App.Placement(nv * (-float(e_[3]) + KNEE_HULL), App.Rotation(V(0, 0, 1), nv)); kept = kept.common(bx_)
-    print("knee: load-path hull trim (+%.1f mm) removes %.0f mm3 (%.0f %% of the knee)" % (KNEE_HULL, knee.Volume - kept.Volume, 100 * (knee.Volume - kept.Volume) / knee.Volume))
-    knee = kept.removeSplitter(); _s = sorted(knee.Solids, key=lambda s_: -s_.Volume); knee = _s[0]
+    waste = knee.cut(kept).common(Part.makeBox(1000, 1000, 1000, V(-500, -500, HULL_ZMAX - 1000)))
+    print("knee: load-path hull trim (+%.1f mm, below z = %.1f) removes %.0f mm3 (%.0f %% of the knee)" % (KNEE_HULL, HULL_ZMAX, waste.Volume, 100 * waste.Volume / knee.Volume))
+    knee = knee.cut(waste).removeSplitter(); _s = sorted(knee.Solids, key=lambda s_: -s_.Volume); knee = _s[0]
 # clip sharp flange tips (face-corner angle below TIP_ANG deg): a plane TIP_CUT mm in along the bisector removes the feather tip (curls under the torch, dents easily)
 TIP_ANG, TIP_CUT = float(env("TIP_ANG", 28)), float(env("TIP_CUT", 6.0))
 def clip_tips(sh):
@@ -118,11 +119,14 @@ def clip_tips(sh):
                 a1, a2 = away(e), away(e2); ang = math.degrees(math.acos(max(-1, min(1, a1.dot(a2)))))
                 if 0.5 < ang < TIP_ANG and not any((q - r_[0]).Length < 0.5 for r_ in pts): pts.append((q, (a1 + a2) / (a1 + a2).Length, ang))
     for q, bis, ang in pts:
-        print("knee: clipping %.1f deg tip at (%.1f, %.1f, %.1f), %.1f mm in" % (ang, q.x, q.y, q.z, TIP_CUT))
-        cutter = Part.makeBox(10, 10, TIP_CUT + 2, V(-5, -5, -TIP_CUT - 2)); cutter.Placement = App.Placement(q + bis * TIP_CUT, App.Rotation(V(0, 0, 1), bis))     # the half-space beyond the cut plane, on the tip side
+        dd = min(float(env("TIP_MAX", 10.0)), max(TIP_CUT, 1.25 / math.tan(math.radians(ang) / 2)))       # clip deep enough to leave a flat at least ~2.5 mm wide
+        lat = dd * math.tan(math.radians(ang) / 2) + 3.0
+        print("knee: clipping %.1f deg tip at (%.1f, %.1f, %.1f), %.1f mm in" % (ang, q.x, q.y, q.z, dd))
+        cutter = Part.makeBox(2 * lat, 2 * lat, dd + 2, V(-lat, -lat, -dd - 2)); cutter.Placement = App.Placement(q + bis * dd, App.Rotation(V(0, 0, 1), bis))
         sh = sh.cut(cutter)
     return sh.removeSplitter() if pts else sh
-if PROFILE == "channel" and TIP_CUT > 0: knee = clip_tips(knee)
+if PROFILE == "channel" and TIP_CUT > 0:
+    for _pass in range(2): knee = clip_tips(knee)                                  # a clip can leave a new narrow corner: second pass
 _sol = sorted(knee.Solids, key=lambda s: -s.Volume); knee = _sol[0]
 kneeL = knee.mirror(V(0, 0, 0), V(1, 0, 0))
 cyl = [Part.makeCylinder(R_OUT, LEN, V(s * XC, YC - LEN / 2, ZC), V(0, 1, 0)) for s in (+1, -1)]
