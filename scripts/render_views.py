@@ -5,6 +5,7 @@ import bpy, math, sys, mathutils, os
 a = sys.argv[sys.argv.index('--') + 1:]; out = a[0]; views = eval(a[1]); stls = a[2:]
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 cols = [(0.80, 0.82, 0.86, 1), (0.9, 0.35, 0.2, 1), (0.2, 0.55, 0.9, 1), (0.2, 0.55, 0.9, 1), (0.2, 0.55, 0.9, 1)]
+if os.environ.get('HL'): cols = [(0.80, 0.82, 0.86, 1), (1.0, 0.55, 0.0, 1), (0.9, 0.0, 0.0, 1)]      # HL=1: highlight meshes orange (weak zone), red (acute tips)
 for i, s in enumerate(stls):
     bpy.ops.wm.stl_import(filepath=s); ob = bpy.context.selected_objects[0]; bpy.ops.object.shade_flat()
     m = bpy.data.materials.new('m%d' % i); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = cols[min(i, len(cols) - 1)]

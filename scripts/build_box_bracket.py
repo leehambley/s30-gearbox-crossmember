@@ -81,6 +81,31 @@ knee = cleared(knee_h).cut(cylOD0).removeSplitter()                         # cu
 _sol = sorted(knee.Solids, key=lambda s: -s.Volume)
 if len(_sol) > 1:                                                              # channel: a loose flange fragment beyond the cylinder is offcut, not part of the knee
     print("knee: dropping %d loose fragment(s), %s mm3" % (len(_sol) - 1, ", ".join("%.0f" % s.Volume for s in _sol[1:]))); knee = _sol[0]
+# clip sharp flange tips (face-corner angle below TIP_ANG deg): a plane TIP_CUT mm in along the bisector removes the feather tip (curls under the torch, dents easily)
+TIP_ANG, TIP_CUT = float(env("TIP_ANG", 28)), float(env("TIP_CUT", 6.0))
+def clip_tips(sh):
+    pts = []
+    for f in sh.Faces:
+        for w in f.Wires:
+            es = w.OrderedEdges
+            for i, e in enumerate(es):
+                e2 = es[(i + 1) % len(es)]
+                v1 = [v.Point for v in e.Vertexes]; v2 = [v.Point for v in e2.Vertexes]
+                sh_ = [q for q in v1 if any((q - r_).Length < 1e-6 for r_ in v2)]
+                if not sh_: continue
+                q = sh_[0]
+                def away(ed):
+                    st = (ed.Vertexes[0].Point - q).Length < 1e-6
+                    u = ed.tangentAt(ed.getParameterByLength(0.0 if st else ed.Length)); return u if st else -u
+                a1, a2 = away(e), away(e2); ang = math.degrees(math.acos(max(-1, min(1, a1.dot(a2)))))
+                if 0.5 < ang < TIP_ANG and not any((q - r_[0]).Length < 0.5 for r_ in pts): pts.append((q, (a1 + a2) / (a1 + a2).Length, ang))
+    for q, bis, ang in pts:
+        print("knee: clipping %.1f deg tip at (%.1f, %.1f, %.1f), %.1f mm in" % (ang, q.x, q.y, q.z, TIP_CUT))
+        cutter = Part.makeBox(10, 10, TIP_CUT + 2, V(-5, -5, -TIP_CUT - 2)); cutter.Placement = App.Placement(q + bis * TIP_CUT, App.Rotation(V(0, 0, 1), bis))     # the half-space beyond the cut plane, on the tip side
+        sh = sh.cut(cutter)
+    return sh.removeSplitter() if pts else sh
+if PROFILE == "channel" and TIP_CUT > 0: knee = clip_tips(knee)
+_sol = sorted(knee.Solids, key=lambda s: -s.Volume); knee = _sol[0]
 kneeL = knee.mirror(V(0, 0, 0), V(1, 0, 0))
 cyl = [Part.makeCylinder(R_OUT, LEN, V(s * XC, YC - LEN / 2, ZC), V(0, 1, 0)) for s in (+1, -1)]
 body = centre.fuse([knee, kneeL] + cyl).removeSplitter()
@@ -130,6 +155,26 @@ for sg, nm in ((+1, "R"), (-1, "L")):
     kn = (knee if sg > 0 else kneeL).cut(cylOD[sg]).cut(boreL).removeSplitter()
     P_["knee_tube_" + nm] = kn
     P_["bush_cylinder_" + nm] = cylOD[sg].cut(Part.makeCylinder(BUSH_BORE / 2, LEN + 40, V(sg * XC, YC - LEN / 2 - 20, ZC), V(0, 1, 0))).removeSplitter()
+# ---- internal splice blocks (channel only): at each mitre a pair of blocks slides into the U cavity of the seat tube and of the knee, each SPLICE_L mm deep from the mitre plane (parallel
+# end cuts), tacked/plug-welded through the flanges and web. Hollow sleeve of wall SPLICE_WALL (0 = solid). The knee-side block is the mirror image of the seat-side block across the mitre plane.
+S_ = {}
+if PROFILE == "channel":
+    SPL_L = float(env("SPLICE_L", 30.0)); SPL_W = float(env("SPLICE_WALL", 3.0)); SPL_C = 0.1
+    if ORIENT == "web_front": u0, u1, v0, v1 = -hb + 0.2, hb - T - SPL_C, -B + T + SPL_C, -T - SPL_C
+    else: u0, u1, v0, v1 = -hb + T + SPL_C, hb - T - SPL_C, -B + 0.2, -T - SPL_C
+    def sleeve(p0, p1, ey, ez):
+        o = prism(p0, p1, ey, ez, solid=True, prof=rrect(u0, u1, v0, v1, 0.0))
+        return o.cut(prism(p0, p1, ey, ez, solid=True, prof=rrect(u0 + SPL_W, u1 - SPL_W, v0 + SPL_W, v1 - SPL_W, 0.0))) if SPL_W > 0 else o
+    seat_s = sleeve(np.array([-XS - 60, YH, 0.0]), np.array([XS + 60, YH, 0.0]), ey_a, ez_a)
+    knee_s2 = sleeve(J - b * 60, E, ey_b, ez_b)
+    A_ = seat_s.common(halfspace(J, n, [0, YH, -20])).common(halfspace(J - n * SPL_L, n, J)).removeSplitter()
+    B_ = knee_s2.common(hs_knee).common(halfspace(J + n * SPL_L, n, J)).removeSplitter()
+    S_["splice_seat_R"], S_["splice_knee_R"] = A_, B_
+    S_["splice_seat_L"], S_["splice_knee_L"] = A_.mirror(V(0, 0, 0), V(1, 0, 0)), B_.mirror(V(0, 0, 0), V(1, 0, 0))
+    allc = final
+    for k_, s_ in S_.items():
+        print("splice %-14s %d solid(s) valid %s vol %.0f mm3 overlap with bracket %.2f mm3" % (k_, len(s_.Solids), s_.isValid(), s_.Volume, s_.common(allc).Volume))
+    print("splice total %.0f mm3 = %.2f kg aluminium (wall %.1f, %.0f mm deep per block)" % (sum(s_.Volume for s_ in S_.values()), sum(s_.Volume for s_ in S_.values()) * 2.70e-6, SPL_W, SPL_L))
 tot = sum(p.Volume for p in P_.values())
 print("parts:", {k: ("%d solid(s), %.0f mm3" % (len(v.Solids), v.Volume)) for k, v in P_.items()})
 print("sum of parts %.0f mm3 vs assembly %.0f mm3 (diff %.0f)" % (tot, final.Volume, tot - final.Volume))
@@ -160,7 +205,11 @@ for nm, sh in P_.items():
     Part.export([doc_obj for doc_obj in [type("O", (), {})]] , "") if False else None
     tmpdoc = App.newDocument("tmp_" + nm); ob = tmpdoc.addObject("Part::Feature", nm); ob.Shape = cm; Part.export([ob], os.path.join(OUT, "parts", nm + ".step")); App.closeDocument(tmpdoc.Name)
     lines.append("%s, 1, %.1f x %.1f x %.1f, %.0f x %.0f x %.0f, %.0f" % (nm, bb.XLength, bb.YLength, bb.ZLength, bb.XLength + 4, bb.YLength + 4, bb.ZLength + 4, sh.Volume))
+for nm, sh in S_.items():
+    tmpdoc = App.newDocument("tmp_" + nm); ob = tmpdoc.addObject("Part::Feature", nm); ob.Shape = sh; Part.export([ob], os.path.join(OUT, "parts", nm + ".step")); App.closeDocument(tmpdoc.Name)
+    bb = sh.BoundBox; lines.append("%s, 1, %.1f x %.1f x %.1f (assembled position), bar to mill from: %.0f x %.0f, %.0f" % (nm, bb.XLength, bb.YLength, bb.ZLength, 2 * (hb - T) + 0.0 + 6, B - T + 6, sh.Volume))
 open(os.path.join(OUT, "parts", "parts_list.txt"), "w").write("\n".join(lines) + "\n"); print("\n".join(lines))
+for nm, sh in S_.items(): doc.addObject("Part::Feature", "Splice_" + nm).Shape = sh
 for nm, sh in P_.items():
     doc.addObject("Part::Feature", "Assy_" + nm).Shape = sh
     doc.addObject("Part::Feature", "CAM_" + nm).Shape = cam[nm]

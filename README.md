@@ -34,6 +34,20 @@ Sources: [Classic Z Car Club: 240SX FS5W71C into 280Z](https://www.classiczcars.
 - **Symmetric** left/right by construction (the scan was not: ~1–3 mm side to side).
 - One valid solid when assembled; ≈0.32 kg of aluminium.
 
+## Splice blocks and weak spots
+
+**Splice:** at each mitre a pair of hollow aluminium blocks (36.7 × 33.8 mm outside, 3 mm wall, 30 mm deep each side of the mitre plane, mitred ends) slides into the U cavity of the seat tube and of the knee, so the joint is a nested lap rather than a butt weld. Tack, then weld through the flanges and web edges; the blocks are `parts/splice_*.step` (4 pieces, 0.14 kg in total). Mill from 40 × 43 mm bar or make them from offcut channel. Env: `SPLICE_L`, `SPLICE_WALL`.
+
+![splice blocks](render/splice_blocks.png)
+
+**Weak spots** (`scripts/analyse_problems.py`, section area along the knee, not an FE analysis):
+
+![problem areas](render/problem_areas.png)
+
+- The neck between the mitre and the end cylinder, where the R17.5 cut-out and the R34 relief meet, drops to about 150–180 mm² (about half of the 342 mm² full channel section). That is the weakest load path. Widening the R34 relief (`ACC_R`) did not change it, since the R17.5 cut-out sets it.
+- Sharp flange tips below 28° are clipped 6 mm in (`TIP_ANG`, `TIP_CUT`; `TIP_CUT=0` disables), which leaves small flats instead of feather tips. The clipping leaves a few milder corners (15–27°) to dress by hand.
+- The mitre tip tapers to a feather edge over about 12 mm; the splice backs that up.
+
 ## Materials and shopping list
 
 Sizes from `parts/parts_list.txt` and `cut_list.txt`. Stock and prices not checked: confirm each item on the shelf.
@@ -54,6 +68,7 @@ Sizes from `parts/parts_list.txt` and `cut_list.txt`. Stock and prices not check
 |---|---|
 | `box_bracket.step` / `.stl` / `.FCStd` | Assembled bracket. The `.FCStd` also holds each part twice: `Assy_*` (assembled) and `CAM_*` (laid flat for machining), plus `PolyBush_*`/`Sleeve_*` render stand-ins |
 | `parts/*.step`, `parts/parts_list.txt` | One solid per part for stock cutting and CAM: `seat_tube`, `knee_tube_R/L`, `bush_cylinder_R/L`. Min corner at origin; stock sizes listed (+2 mm/side) |
+| `parts/splice_*.step` | Internal splice blocks (2 per joint) |
 | `cut_list.txt` | Seat-tube mitre angles and edge lengths. The knee-tube lines are the mitred prism lengths *before* the cylinder cutout and clearance, so treat them as stock lengths |
 | `cam/` | FreeCAD CAM jobs (flat in a vice, 3 setups per knee), sample G-code, support plug and plan views for the knee tubes, see [CAM and fixturing](#cam-and-fixturing-for-the-knee-tubes) |
 | `templates/` | A4 paper wrap templates for the two knee tubes (PDF + PNG), see [Paper wrap templates](#paper-wrap-templates-knee-tubes) |
