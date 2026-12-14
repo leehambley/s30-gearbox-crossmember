@@ -24,5 +24,5 @@ for side in ("R", "L"):
         for (a, b) in rapid: ax.plot([a[0], b[0]], [a[1], b[1]], color="#d33", lw=0.5, alpha=0.35)
         for (a, b, z) in segs: ax.plot([a[0], b[0]], [a[1], b[1]], color="#0a8a2a", lw=0.9)
         ax.set_aspect("equal"); ax.set_xlim(-L - 12, 12); ax.set_ylim(-26, 26); ax.grid(alpha=0.2)
-        ax.set_title("%s knee, setup %d (%s). X0 = square end face, Y0 = centreline, Z0 = top. Green: cutting, red: rapids" % (side, k, ("web up", "flange up, +Y side", "flange up, -Y side")[k - 1]), fontsize=8, loc="left")
+        ax.set_title("%s knee, setup %d (%s). X0 = square end face, Y0 = centreline, Z0 = top. Green: cutting, red: rapids" % (side, k, ("top flange (seat face) up", "web (front) up", "bottom flange up")[k - 1]), fontsize=8, loc="left")
     fig.tight_layout(); fig.savefig(os.path.join(IMG, "flat_%s_plan.png" % side), dpi=110); plt.close(fig)

@@ -1,4 +1,4 @@
-# Aluminium C-channel bracket (branch alu-channel): 3 mitred pieces of 40x40x3 sharp-cornered channel (web on top = isolator seat face, open side down) + 2 end cylinders
+# Aluminium C-channel bracket (branch alu-channel): 3 mitred pieces of 40x40x3 sharp-cornered channel (top flange = isolator seat face, web on the front (+Y) side, open to the rear) + 2 end cylinders
 # made from 35 mm OD x 3 mm wall round tube (bore 29: the poly bushes get turned down to fit). Hole moved SHIFT mm to the rear (-Y).
 # env PROFILE=box gives the old closed 40x40x3 box tube (set ROUND_OUT=6 TUBE_OD=39.2 BUSH_BORE=34.1 for the steel design).
 # Run: freecadcmd scripts/build_box_bracket.py     env: HOLE_SHIFT=35 HOLE_DIR="(0,-1,0)" STRAIGHT=170 BOX=40 WALL=3 ZC=21
@@ -26,7 +26,10 @@ def rrect(x0, x1, y0, y1, r):                # rounded rectangle in (u,v): list 
     for i in range(4): e.append(("L",) + pts[i]); e.append(("A",) + arcs[i])
     return e
 outer = rrect(-hb, hb, -B, 0, RO)
-inner = rrect(-hb + T, hb - T, -B + T, -T, RO - T) if PROFILE == "box" else rrect(-hb + T, hb - T, -B - 2.0, -T, 0.0)      # channel: cavity open through the bottom
+ORIENT = env("ORIENT", "web_front")          # channel orientation: web_front = web on the front (+Y) side, flanges top (seat face) and bottom, open to the rear; web_top = web on top, open underneath
+if PROFILE == "box": inner = rrect(-hb + T, hb - T, -B + T, -T, RO - T)
+elif ORIENT == "web_front": inner = rrect(-hb - 2.0, hb - T, -B + T, -T, 0.0)      # cavity open through the rear (-u) side
+else: inner = rrect(-hb + T, hb - T, -B - 2.0, -T, 0.0)                              # cavity open through the bottom
 def prism(p0, p1, ey, ez, solid=False, prof=None):
     def f(edges):
         g = lambda p: V(*(p0 + p[0] * ey + p[1] * ez))

@@ -1,4 +1,4 @@
-# Paper wrap-around templates (1:1, A4) for the two knee tubes: the cut lines on the OUTER surface of the 40x40x3 C-channel (sharp corners, web on top, open side down), unrolled flat.
+# Paper wrap-around templates (1:1, A4) for the two knee tubes: the cut lines on the OUTER surface of the 40x40x3 C-channel (sharp corners, top and bottom flanges, web on the front, open to the rear), unrolled flat.
 # Run: python3 scripts/build_wrap_templates.py     (numpy + matplotlib only; replicates the knee-end solve of build_box_bracket.py)
 # env: ROUND_OUT=6 (outer corner radius; run with ROUND_OUT=8 for the R8 set) BOX=40 WALL=3 ZC=21 HOLE_SHIFT=35 STRAIGHT=170 ACC_R=34 ACC_D=70 CLEAR_Z=-3.6
 import numpy as np, os, math
@@ -64,8 +64,8 @@ print("kept region reaches t=%.1f .. %.1f (E-end)" % (tmin, t_end))
 # check against cut_list.txt (sharp-corner edge lengths): mitre curve at (hb,0) etc.
 for nm, uu, vv in (("top +u", hb, 0), ("top -u", -hb, 0), ("bot +u", hb, -B), ("bot -u", -hb, -B)):
     q = p0 + uu * ey + vv * ez; tm = -np.dot(q - J, n) / np.dot(b, n); print("  sharp corner %-7s length from end plane to mitre %.1f" % (nm, t_end - tm))
-flats = [("BOTTOM", 0), ("FRONT (+Y)", fl / 2 + arc + fl / 2), ("TOP (seat face)", 2 * (fl / 2 + arc) + fl), ("REAR (-Y)", 3 * (fl / 2 + arc) + fl / 2 + fl / 2 - fl / 2 + 0)]
-flats = [("BOTTOM", 0.0), ("FRONT (+Y)", fl / 2 + arc + fl / 2), ("TOP (seat face)", fl / 2 + arc + fl + arc + fl / 2), ("REAR (-Y)", fl / 2 + arc + fl + arc + fl + arc + fl / 2), ("BOTTOM", PER)]
+flats = [("BOTTOM", 0), ("FRONT (+Y)", fl / 2 + arc + fl / 2), ("TOP (seat face)", 2 * (fl / 2 + arc) + fl), ("REAR (open)", 3 * (fl / 2 + arc) + fl / 2 + fl / 2 - fl / 2 + 0)]
+flats = [("BOTTOM", 0.0), ("FRONT (+Y)", fl / 2 + arc + fl / 2), ("TOP (seat face)", fl / 2 + arc + fl + arc + fl / 2), ("REAR (open)", fl / 2 + arc + fl + arc + fl + arc + fl / 2), ("BOTTOM", PER)]
 folds = [fl / 2, fl / 2 + arc, fl / 2 + arc + fl, 2 * arc + fl / 2 + fl, 2 * arc + fl / 2 + 2 * fl, 3 * arc + fl / 2 + 2 * fl, 3 * arc + fl / 2 + 3 * fl, 4 * arc + fl / 2 + 3 * fl]
 W, H = 210.0, 297.0
 def page(pdf, side):
@@ -102,7 +102,7 @@ def page(pdf, side):
         pass
     ax.text(W / 2, 282, "Knee tube %s - wrap template, 40x40x3 C-channel" % side, ha="center", fontsize=12, weight="bold")
     ax.text(W / 2, 274, "Print at 100 % / actual size (no 'fit to page'). Check the 50 mm bar below with a rule.", ha="center", fontsize=8)
-    ax.text(W / 2, 267, "Printed side OUT, E end level with a square-cut end, seam across the open BOTTOM (paper bridges it); repeats 8 mm each side.", ha="center", fontsize=6.6)
+    ax.text(W / 2, 267, "Printed side OUT, E end level with a square-cut end, seam on the bottom flat, REAR is open (paper bridges it); repeats 8 mm each side.", ha="center", fontsize=6.6)
     ax.text(W / 2, 261, "Seen from outside with the E end up, the flats read %s." % ("BOTTOM, REAR, TOP, FRONT (left to right)" if mir else "BOTTOM, FRONT, TOP, REAR (left to right)"), ha="center", fontsize=6.6)
     ly = ybot - 20
     for i, (col, txt) in enumerate((("#d00000", "mitre cut to the seat tube"), ("#0050c8", "R%.1f cut-out around the end cylinder" % R_OUT), ("#008000", "R%g round clearance (coaxial with the bore)" % ACC_R), ("k", "square end"))):
@@ -113,7 +113,7 @@ def page(pdf, side):
     ax.plot([20, 70], [ly - 32] * 2, "k", lw=1.2)
     for k in range(6): ax.plot([20 + 10 * k] * 2, [ly - 32, ly - 34.5 if k % 5 else ly - 36], "k", lw=0.8)
     ax.text(45, ly - 40, "50 mm", ha="center", fontsize=8)
-    ax.text(W / 2, 8, "S30 gearbox crossmember - %s knee tube, R%g corners, %.0f mm wall. BOTTOM = open side (flange tips only). Mark, cut, dress to the line." % (side, RO, B and 3), ha="center", fontsize=6, color="0.4")
+    ax.text(W / 2, 8, "S30 gearbox crossmember - %s knee tube, R%g corners, %.0f mm wall. REAR = open side (flange tips only). Mark, cut, dress to the line." % (side, RO, B and 3), ha="center", fontsize=6, color="0.4")
     pdf.savefig(fig); fig.savefig(os.path.join(OUT, "knee_wrap_r%g_%s.png" % (RO, side)), dpi=110); plt.close(fig)
 with PdfPages(os.path.join(OUT, "knee_wrap_templates_r%g.pdf" % RO)) as pdf:
     for sd in ("R", "L"): page(pdf, sd)

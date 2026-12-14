@@ -1,12 +1,10 @@
 # S30 gearbox crossmember (Nissan FS5W71B / FS5W71C 5-speed)
 
-A home-buildable replacement gearbox crossmember for a **Datsun 240Z/260Z/280Z (S30) chassis**, for fitting the common **Nissan FS5W71B / FS5W71C 5-speed** (the S13-era 240SX / 200SX family box) in place of the original. **This branch (`alu-channel`) is the aluminium variant:** 40×40×3 mm aluminium C-channel with sharp corners (web on top as the isolator seat, open side down) and two end cylinders made from 35 × 3 mm round tube. Cut, mitre, weld, drill. The steel box-tube design is on [`main`](https://github.com/leehambley/s30-gearbox-crossmember/tree/main).
-
-> The renders below (`render/`) still show the steel box-tube design and have not been regenerated for this branch.
+A home-buildable replacement gearbox crossmember for a **Datsun 240Z/260Z/280Z (S30) chassis**, for fitting the common **Nissan FS5W71B / FS5W71C 5-speed** (the S13-era 240SX / 200SX family box) in place of the original. **This branch (`alu-channel`) is the aluminium variant:** 40×40×3 mm aluminium C-channel with sharp corners (top flange is the isolator seat, web on the front (+Y) side, open to the rear) and two end cylinders made from 35 × 3 mm round tube. Cut, mitre, weld, drill. The steel box-tube design is on [`main`](https://github.com/leehambley/s30-gearbox-crossmember/tree/main).
 
 ![flyaround](render/flyaround.gif)
 
-*Rendered with Blender (Cycles). The orange pulse is the poly-bush stand-in; it is not part of the steel.* MP4: [`render/flyaround.mp4`](render/flyaround.mp4).
+*Rendered with Blender (Cycles). The orange pulse is the poly-bush stand-in; it is not part of the aluminium.* MP4: [`render/flyaround.mp4`](render/flyaround.mp4).
 
 ![profile views](render/profile_views.png)
 ![overview](render/box_bracket_overview.png)
@@ -28,13 +26,13 @@ Sources: [Classic Z Car Club: 240SX FS5W71C into 280Z](https://www.classiczcars.
 ## Design (current, aluminium channel)
 
 - **Frame:** origin at the central hole centre, +Z is the hole axis (seat face up), X is the long axis, Y is front–rear (end-cylinder axes run along Y). Rear = −Y.
-- **Seat tube:** 40×40×3 aluminium C-channel, **sharp corners (no radius)**, web (3 mm) on top, flanges (3 mm) pointing down, open underneath; both ends compound-mitred. Straight seat section ≥ 170 mm so the rubber isolator sits on a flat. Seat face (top of the web) at z = 0, **bore axes 21 mm above it** (owner-measured). Any radius or clearance on the top edges for the isolator is not modelled (to be added by the builder; there is 3 mm web, 40 mm wide, to take it from).
-- **Central hole:** Ø10.9 through the web, exactly **35.0 mm rearward** of the cylinder mid-plane.
-- **Knee tubes ×2:** same channel, mitred to the seat tube (~55° turn: ~44° in plan, ~36° rise), cut out around the end cylinder, then relieved with an R34 × 70 mm round clearance coaxial with each bore, outside both cylinder faces (for the plates / bolt / tool access). A 650 mm³ loose flange fragment beyond each cylinder is left out as offcut.
+- **Seat tube:** 40×40×3 aluminium C-channel, **sharp corners (no radius)**, laid so the **top flange is the seat face**, the **web is on the front (+Y)** and the bottom flange closes the lower side, **open to the rear (-Y)**. That puts three faces (top flange, web, bottom flange) into the load path, and the open rear face is the one that did nothing on the knees. Both ends compound-mitred. Straight seat section ≥ 170 mm so the rubber isolator sits on a flat. Seat face (top of the top flange) at z = 0, **bore axes 21 mm above it** (owner-measured). Any radius or clearance on the top edges for the isolator is not modelled (to be added by the builder; there is a 3 mm flange, 40 mm wide, to take it from).
+- **Central hole:** Ø10.9 through the top and bottom flanges, exactly **35.0 mm rearward** of the cylinder mid-plane.
+- **Knee tubes ×2:** same channel, mitred to the seat tube (~55° turn: ~44° in plan, ~36° rise), cut out around the end cylinder, then relieved with an R34 × 70 mm round clearance coaxial with each bore, outside both cylinder faces (for the plates / bolt / tool access).
 - **End cylinders ×2:** Ø35 × 3 mm round tube, 42 mm long, at x = ±124.5, **bore Ø29**. The poly bushes (originally Ø34.1) are turned down to fit (owner; sleeve ID Ø12.65). Sit between two steel plates perpendicular to the tunnel.
-- **No drain slot:** the channel is open underneath.
+- **No drain slot:** the channel is open to the rear.
 - **Symmetric** left/right by construction (the scan was not: ~1–3 mm side to side).
-- One valid solid when assembled; ≈0.30 kg of aluminium.
+- One valid solid when assembled; ≈0.32 kg of aluminium.
 
 ## Materials and shopping list
 
@@ -47,7 +45,7 @@ Sizes from `parts/parts_list.txt` and `cut_list.txt`. Stock and prices not check
 | Round rod | **Ø4 mm**, 0.5 m | 4 welding-fixture pins, about 26 mm each |
 | Filler | TIG or MIG filler for your alloy (e.g. 4043 / 5356) | Seat tube to knee tubes, knee tubes to end cylinders |
 
-- **Section:** the model is a 40 × 40 mm channel with 3 mm web and 3 mm flanges and **no corner radius** (so the inner cavity is 34 wide × 37 deep). Check your extrusion; an inner corner radius is ignored by the model and would foul the CAM plug.
+- **Section:** the model is a 40 × 40 mm channel with 3 mm web and 3 mm flanges and **no corner radius** (so the cavity is 37 mm deep from the open side and 34 mm between the flanges). Check your extrusion; an inner corner radius is ignored by the model and would foul the CAM plug.
 - The two steel plates the cylinders sit between are not in this list (assumed to be the car's existing mount hardware).
 
 ## Files
@@ -71,7 +69,7 @@ The raw scan is not included.
 
 ![Knee tube R wrap template](templates/knee_wrap_r0_R.png)
 
-`templates/knee_wrap_templates_r0.pdf` (A4, **print at 100 %**): page 1 right knee, page 2 left knee (the mirror image); PNGs are `knee_wrap_r0_R/L.png` (the `r0` is the corner radius: sharp). Each page is the outer surface of the 40 × 40 × 3 channel unrolled flat, plus 8 mm repeat each side for the seam. The BOTTOM strip is the open side: only the 3 mm flange tips are material there, so the paper bridges the opening.
+`templates/knee_wrap_templates_r0.pdf` (A4, **print at 100 %**): page 1 right knee, page 2 left knee (the mirror image); PNGs are `knee_wrap_r0_R/L.png` (the `r0` is the corner radius: sharp). Each page is the outer surface of the 40 × 40 × 3 channel unrolled flat, plus 8 mm repeat each side for the seam. The REAR strip is the open side: only the 3 mm flange tips are material there, so the paper bridges the opening.
 
 - Start from a square-cut piece of stock at least **76 mm** long (the bottom of the template page shows it). Wrap the paper printed side out, black end edge on the square end, tape it.
 - Mark through the paper (or scribe along the lines): **red** = mitre to the seat tube, **blue** = R17.5 cut-out around the end cylinder, **green** = R34 round clearance, hatched = waste. Dashed lines are the corner lines (sharp corners now), to check the wrap has not twisted.
@@ -91,19 +89,19 @@ Generated by `freecadcmd scripts/build_knee_cam.py` (plan views `python3 scripts
 
 Stock is a **square-cut 40 x 40 x 3 aluminium C-channel, 78.4 mm long**: the E end (the end that goes round the end cylinder) cut square at its final length, the mitre end carrying 2 mm extra beyond the furthest point of the mitre (`STOCK_EXTRA`). Nothing is pre-sawn to a mitre.
 
-The channel lies **flat along X** in a plain vice: 3-axis, vertical cutter, no wedges or tilting. The wall on top (3 mm) is cut through with plain FreeCAD Pocket ops (3.5 mm deep, 3 mm steps) over the 2D area that wall has to lose, which gives vertical cut walls. Then the channel is **rolled** so the next wall is on top. A channel has only three walls, so **3 setups per knee** (R: `knee_R_flat1..3`, L: `knee_L_flat1..3`); each covers both ends at once, the E-end cut-outs and the mitre end. The left knee is the right knee mirrored in Y. The open side has no wall to cut, so it is never rolled up.
+The channel lies **flat along X** in a plain vice: 3-axis, vertical cutter, no wedges or tilting. The wall on top (3 mm) is cut through with plain FreeCAD Pocket ops (3.5 mm deep, 3 mm steps) over the 2D area that wall has to lose, which gives vertical cut walls. Then the channel is **rolled** so the next wall is on top. A channel has only three walls, so **3 setups per knee** (R: `knee_R_flat1..3`, L: `knee_L_flat1..3`); each covers both ends at once, the E-end cut-outs and the mitre end. The open rear side has no wall to cut, so it is never rolled up. The left knee is the right knee mirrored, so its web is on the other side of the tube frame and its rolls run the other way (0° / 270° / 180°); the setup order is the same.
 
-| Setup | Roll | Wall on top | Clamped across |
+| Setup | Roll (R knee) | Wall on top | Clamped across |
 |---|---|---|---|
-| 1 | 0° | web (seat face) | the two flange outer faces |
-| 2 | 90° | flange, +Y side | the other flange's outer face and the open side (flange tips and plug) |
-| 3 | 270° | flange, -Y side | same, other way up |
+| 1 | 0° | top flange (the seat face) | the web's outer face and the open side (flange tips and plug) |
+| 2 | 90° | web (front, +Y) | the top and bottom flange outer faces |
+| 3 | 180° | bottom flange | the web's outer face and the open side (flange tips and plug) |
 
 **G54:** X0 = the square end face (the channel lies at X < 0), Y0 = channel centreline, Z0 = top face of the wall being cut, identical in all three setups.
 
 ### Plan views of the toolpaths (from the posted G-code)
 
-The picture above is the FreeCAD view of the three right-knee setups (blank translucent grey, finished knee orange, cutting moves green, rapids red). Plan views drawn from the posted G-code:
+The picture above is the FreeCAD view of the three right-knee setups (blank translucent grey, finished knee orange, cutting moves green, rapids red). Plan views drawn from the posted G-code (the setup order in the plan view is top flange, web, bottom flange):
 
 Right knee:
 
@@ -115,11 +113,11 @@ Left knee (the right knee mirrored in Y):
 
 ### Fit to the reference knee
 
-Applying the vertical cuts of all three setups to the stock and comparing with the reference knee from `box_bracket.step`: material left over 129 mm³, over-cut 139 mm³ (both knees), out of 15,459 mm³ removed (under 1 %). The error is the usual one of cutting an inclined surface with a vertical wall: across the 3 mm wall the bevel mismatch is about 3 mm x tan(angle between the cut surface and the cutter axis), about 1 mm at the mitre (19° off vertical) and up to about 2 mm on the end-cylinder cut-out on the flange faces. The weld and filler take that up.
+Applying the vertical cuts of all three setups to the stock and comparing with the reference knee from `box_bracket.step`: material left over 132 mm³, over-cut 137 mm³ (both knees), out of 10,422 mm³ removed (about 1 %). The error is the usual one of cutting an inclined surface with a vertical wall: across the 3 mm wall the bevel mismatch is about 3 mm x tan(angle between the cut surface and the cutter axis), about 1 mm at the mitre (19° off vertical) and up to about 2 mm on the end-cylinder cut-out on the flange faces. The weld and filler take that up.
 
 ### Holding it
 
-- **Plug:** print `cam/plug_knee_tube.stl` (33.6 wide x 36.8 tall, 74.4 mm long, 0.8 mm chamfers, solid or 30 % infill, PETG) and push it into the channel's cavity before clamping. It supports the web and flanges against chatter, burrs and crush under the vice, and the cutter (3.5 mm deep) dips 0.5 mm into it, so it is a consumable: reprint when its faces are scarred. It sits 0.2 mm below the flange tips, so in setups 2 and 3 the jaw lands on the tips.
+- **Plug:** print `cam/plug_knee_tube.stl` (36.8 wide x 33.6 tall, 74.4 mm long, 0.8 mm chamfers, solid or 30 % infill, PETG) and push it into the channel's cavity before clamping (long axis along the channel; the 36.8 mm side across the open face). It supports the web and flanges against chatter, burrs and crush under the vice, and the cutter (3.5 mm deep) dips 0.5 mm into it, so it is a consumable: reprint when its faces are scarred. It sits 0.2 mm below the flange tips, so in setups 1 and 3 the jaw lands on the flange tips.
 - **Jaw clearance:** put the wall being cut **12 mm proud** of the jaws (`PROUD`). Checked on all 6 posted programs: the lowest cutting Z is -3.5 mm, so the cutter stays **8.5 mm above the jaw tops**. In plan the cutter centre goes out to 20.5 mm from the centreline, so the outer 5.5 mm of the cutter edge overhangs the side, always above the jaws.
 - Clamp lightly on later setups, where the walls already have cut-outs, and keep the clamping force off the thin flange tips (aluminium marks and bends easily). Re-zero Z on the new top face and Y on the centreline after each roll; X0 is the square end face against an end stop.
 
@@ -159,10 +157,10 @@ Holds the tubes and cylinders in position for tacking. The bracket sits seat-fac
 | Supports | **None.** Cylinders sit in printed half-round saddles (no bore stubs), and the cradles are swept upwards so nothing floats above a part. Checked layer by layer on this branch: the only overhang is the 3 mm stair-step treads under the knee tubes (about 3 mm² per layer, 16 layers), nothing else |
 | Cradles | Cut from the real tube and cylinder shapes grown by **0.4 mm** (`CLR`) so the parts drop in without force |
 | Cylinders | Located axially by two 10 mm uprights 42.6 mm apart and radially by the saddle; the bush bore is not used (so `BORE` no longer matters) |
-| Seat hole | Ø10.4 pin on a Ø22 boss locates the Ø10.9 hole through the web (the channel is open underneath) |
+| Seat hole | Ø10.4 pin on a Ø22 boss locates the Ø10.9 hole through the top flange (the channel is open to the rear) |
 | Joints | Horizontal Ø4.2 x 14 mm sockets, two per joint face (y = -40 and +15, 4 mm above the bed). Use four 4 mm pins about 26 mm long (cut-off 4 mm rod or bolts) |
 
-Known issue: the fixture overlaps the bracket by about 11 mm³ in total at the mitre faces (a sliver of a few tenths of a mm). Ignore it or scrape it; it does not affect fit.
+Known issue: the fixture overlaps the bracket by about 28 mm³ in total at the mitre faces (a sliver of a few tenths of a mm). Ignore it or scrape it; it does not affect fit.
 
 ## Rebuild
 
@@ -176,7 +174,7 @@ freecadcmd scripts/build_fixture.py         # welding fixture (run after the bra
 Useful environment variables for `build_box_bracket.py`: `HOLE_SHIFT` (35), `BOX` (40), `WALL` (3), `ROUND_OUT` (0, sharp), `ZC` (21), `TUBE_OD` (35), `BUSH_BORE` (29), `ACC_R` (34), `ACC_D` (70), `STRAIGHT` (170), `FLOOR` (0), `PROFILE` (`channel`; `box` gives the closed steel box tube, with `ROUND_OUT=6 TUBE_OD=39.2 BUSH_BORE=34.1` and `POCKET_L`/`POCKET_W` for the drain slot). For the fixture: `CLR`.
 
 ## Assumptions to check
-- The channel is modelled with sharp corners, 3 mm web and 3 mm flanges, web on top and the open side down (so the seat face is a flat 3 mm web). Check your extrusion's real section; an inner radius would reduce the cavity.
+- The channel is modelled with sharp corners, 3 mm web and 3 mm flanges, laid with the web on the front (+Y), the top flange as the flat 3 mm seat face and the open side to the rear. `ORIENT=web_top` gives the earlier web-on-top, open-underneath layout. Check your extrusion's real section; an inner radius would reduce the cavity.
 - The poly bushes are turned down from Ø34.1 to fit the Ø29 bore (owner), and the sleeve then needs a thinner bush wall; check there is enough poly left around Ø16 (sleeve OD).
 - Isolator relief or radius on the top edges is not modelled.
 - Sleeve OD (16 mm) and length in the render stand-ins are assumed.

@@ -73,3 +73,6 @@ Stadium slot 130 x 26 mm (full-radius ends, `POCKET_L`, `POCKET_W`) through the 
 
 ## Update: aluminium C-channel variant (branch alu-channel)
 Seat and knee tubes are 40x40x3 aluminium C-channel with sharp corners (web on top as the seat face, open side down); end cylinders are 35 x 3 mm round tube (bore 29, poly bushes turned down to fit). `PROFILE=channel` is the default in `build_box_bracket.py` (`PROFILE=box` gives the old closed steel tube). No drain slot (open underneath). A 650 mm3 loose flange fragment beyond each cylinder is dropped from the knee. CAM: 3 flat setups per knee (web up, flange up, flange up), the open side is never rolled up; plug fills the U cavity. Wrap templates regenerated with ROUND_OUT=0 (open BOTTOM strip). Renders in `render/` were not regenerated.
+
+## Update: channel rotated (ORIENT=web_front)
+The channel now has the web on the front (+Y), the top flange as the seat face and the open side to the rear, so three faces carry load and the rear face that did nothing on the knees is gone (knee Y span 65.8 -> 49.6 mm, no loose fragment). CAM: rolls 0 / 90 / 180 for the right knee, 0 / 270 / 180 for the left (mirrored). `ORIENT=web_top` keeps the previous layout.
