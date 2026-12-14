@@ -34,12 +34,14 @@ for tp in tips:
     if not any(abs(tp[0] - s[0]) < 1.5 and abs(tp[1] - s[1]) < 1.5 and abs(tp[2] - s[2]) < 1.5 for s in seen): seen.append(tp)
 print("ACUTE corners (x y z angle_deg):", seen)
 # 2. cross-section along the knee axis: area vs the full channel (342 mm2)
-J = V(85.0, -33.8, 0.0); bb = knee.BoundBox
+src_ = open(os.path.join(HERE, "build_box_bracket.py")).read().split("\n"); i_ = [k_ for k_, l_ in enumerate(src_) if l_.startswith("kneeL = knee.mirror")][0] - 1
+ns_ = {"__file__": os.path.join(HERE, "build_box_bracket.py")}; exec(compile("\n".join(src_[:i_ + 1]), "head", "exec"), ns_)
+J = V(*[float(x_) for x_ in ns_["J"]]); bb = knee.BoundBox
 import re
 src = open(os.path.join(HERE, "build_box_bracket.py")).read()
 # axis b from the build log values: derive from the knee/cylinder geometry instead
 cax = cyl.BoundBox.Center
-E = V(116.5, -3.01, 31.89); b = (E - J); Lb = b.Length; b = b / Lb
+E = V(*[float(x_) for x_ in ns_["E"]]); b = (E - J); Lb = b.Length; b = b / Lb
 full = 40 * 40 - (37 * 34)
 weak = []; rows = []
 for t in np.arange(-32, Lb + 4, 3.0):

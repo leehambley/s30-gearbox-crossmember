@@ -14,6 +14,7 @@ PROFILE = env("PROFILE", "channel"); TUBE_OD = float(env("TUBE_OD", 35.0))
 BUSH_BORE = float(env("BUSH_BORE", 29.0)); SLEEVE_ID = 12.65; SLEEVE_OD = float(env("SLEEVE_OD", 16.0))   # poly bush bore (owner); sleeve ID owner, sleeve OD assumed
 XC, YC, ZC, R_OUT, LEN = 124.5, 1.2, float(env("ZC", 21.0)), TUBE_OD / 2, 42.0      # solid end cylinders, axis // Y
 YH = YC + SHIFT * DIR[1]; hb = B / 2        # hole is SHIFT mm rearwards of the cylinder mid-plane (y = YC)
+YS = YH - float(env("SEAT_BACK", 5.0)) * (-DIR[1])      # seat-tube centreline: pushed SEAT_BACK mm further to the rear than the bolt hole (y = YH), so the front (web) corner sits well inside the isolator pocket and the free rear edge can be relieved
 
 def box_pts(h0, h1):        # square in (u across, v up); top face at v=0
     return [(-h0, -h1 * 0 + 0), ]
@@ -43,7 +44,7 @@ def halfspace(p, n, keep_point):
 refl = lambda v, n: v - 2 * np.dot(v, n) * n
 
 a = np.array([1.0, 0, 0]); ey_a = np.array([0, 1.0, 0]); ez_a = np.array([0, 0, 1.0])
-J = np.array([XS, YH, 0.0])
+J = np.array([XS, YS, 0.0])
 FLOOR = int(env("FLOOR", 0))              # 1 = also trim everything below CLEAR_Z beyond the cylinder inner edge (leaves flat plate-like tabs); owner: no clearance needed below, so off
 CLEAR_Z = float(env("CLEAR_Z", 3.5))     # lowest material under the cylinders = where the scanned skirt met them (z=0 is the seat face)
 def frames_for(E):
@@ -62,9 +63,9 @@ for _ in range(6):                          # raise the end until its underside 
     zmin, y0, y1 = end_extent(E); E[1] += YC - 0.5 * (y0 + y1)
 Lb, b, n, ey_b, ez_b = frames_for(E)
 print("knee end: top-centre z %.1f, underside z %.1f, y span %.1f..%.1f (plates at %.1f..%.1f)" % (E[2], end_extent(E)[0], end_extent(E)[1], end_extent(E)[2], YC - LEN / 2, YC + LEN / 2))
-Jm = np.array([-XS, YH, 0.0]); nL = np.array([-n[0], n[1], n[2]])
-centre = prism(np.array([-XS - 60, YH, 0.0]), np.array([XS + 60, YH, 0.0]), ey_a, ez_a)
-centre = centre.common(halfspace(J, n, [0, YH, -20])).common(halfspace(Jm, nL, [0, YH, -20]))
+Jm = np.array([-XS, YS, 0.0]); nL = np.array([-n[0], n[1], n[2]])
+centre = prism(np.array([-XS - 60, YS, 0.0]), np.array([XS + 60, YS, 0.0]), ey_a, ez_a)
+centre = centre.common(halfspace(J, n, [0, YS, -20])).common(halfspace(Jm, nL, [0, YS, -20]))
 # drainage / access pocket through the BOTTOM wall only, centred on the mounting hole (opposite the nut); stadium slot, full-radius ends (millable)
 PL, PW = float(env("POCKET_L", 130)), float(env("POCKET_W", 26))
 slot = Part.makeBox(PL - PW, PW, T + 2, V(-(PL - PW) / 2, YH - PW / 2, -B - 1)).fuse([Part.makeCylinder(PW / 2, T + 2, V(sx * (PL - PW) / 2, YH, -B - 1)) for sx in (-1, 1)])
@@ -132,19 +133,40 @@ kneeL = knee.mirror(V(0, 0, 0), V(1, 0, 0))
 cyl = [Part.makeCylinder(R_OUT, LEN, V(s * XC, YC - LEN / 2, ZC), V(0, 1, 0)) for s in (+1, -1)]
 body = centre.fuse([knee, kneeL] + cyl).removeSplitter()
 # separate solid (un-hollowed) pieces for the welding fixture
-cen_o = prism(np.array([-XS - 60, YH, 0.0]), np.array([XS + 60, YH, 0.0]), ey_a, ez_a, solid=True).common(halfspace(J, n, [0, YH, -20])).common(halfspace(Jm, nL, [0, YH, -20]))
+cen_o = prism(np.array([-XS - 60, YS, 0.0]), np.array([XS + 60, YS, 0.0]), ey_a, ez_a, solid=True).common(halfspace(J, n, [0, YS, -20])).common(halfspace(Jm, nL, [0, YS, -20]))
 kn_o = cleared(knee_s); kn_oL = kn_o.mirror(V(0, 0, 0), V(1, 0, 0))
 Part.makeCompound([cen_o, kn_o, kn_oL, cyl[0], cyl[1]]).exportBrep(os.path.join(HERE, "pieces.brep"))
 # clearance-enlarged solids (fixture cradle cutters): same construction with the section / cylinders grown by FIX_CLR
 CV = float(env("FIX_CLR", 0.4)); outer_c = rrect(-hb - CV, hb + CV, -B - CV, CV, RO + CV)
-cen_c = prism(np.array([-XS - 60, YH, 0.0]), np.array([XS + 60, YH, 0.0]), ey_a, ez_a, solid=True, prof=outer_c).common(halfspace(J, n, [0, YH, -20])).common(halfspace(Jm, nL, [0, YH, -20]))
+cen_c = prism(np.array([-XS - 60, YS, 0.0]), np.array([XS + 60, YS, 0.0]), ey_a, ez_a, solid=True, prof=outer_c).common(halfspace(J, n, [0, YS, -20])).common(halfspace(Jm, nL, [0, YS, -20]))
 kn_c = cleared(prism(J - b * 60, E, ey_b, ez_b, solid=True, prof=outer_c).common(hs_knee), CV, CV)
 kn_cL = kn_c.mirror(V(0, 0, 0), V(1, 0, 0))
 cyl_c = [Part.makeCylinder(R_OUT + CV, LEN + 2 * CV, V(sg * XC, YC - LEN / 2 - CV, ZC), V(0, 1, 0)) for sg in (+1, -1)]
 Part.makeCompound([cen_c, kn_c, kn_cL, cyl_c[0], cyl_c[1]]).exportBrep(os.path.join(HERE, "pieces_clr.brep"))
 # mounting hole: through the top (seat) flange only when the profile is the open channel (the nut and bolt go in from the open rear); through both faces for the box tube
 HOLE_CUT = Part.makeCylinder(5.45, B + 10, V(0, YH, -B - 5)) if (PROFILE == "box" or env("HOLE_BOTH", "0") == "1") else Part.makeCylinder(5.45, T + 5, V(0, YH, -T - 0.0))
-final = body.cut(HOLE_CUT).removeSplitter()   # 10.9 mm through both faces
+# isolator relief: the isolator pocket (scan: 43.2 wide, crowned roof dropping 1.1 / 1.7 / 3.3 / 4.5 mm at 14 / 17 / 19 / 20 mm from its centre) is centred on the bolt hole (y = YH).
+# Cut the top flange below the pocket roof (profile = scan drop - 0.7 + 0.3 clearance) at the web-side corner and remove the flange behind y_rel = REL_REAR, over |x| < REL_L.
+REL_L, REL_REAR = float(env("REL_L", 75.0)), float(env("REL_REAR", -17.0))
+DROP = [(12.0, 0.7), (14.0, 1.1), (15.0, 1.4), (16.0, 1.7), (17.0, 2.1), (18.0, 2.6), (19.0, 3.3), (20.0, 4.5), (21.0, 6.2)]      # |y_rel| : roof drop below the apex (from the scan)
+def zcut(d):            # lowest allowed flange-top height at distance d from the isolator centre
+    for (d0, z0), (d1, z1) in zip(DROP, DROP[1:]):
+        if d0 <= d <= d1: return -((z0 + (z1 - z0) * (d - d0) / (d1 - d0)) - 0.7) - 0.3
+    return -0.3 if d < 12 else -6.0
+def relief_solid():
+    sy = -DIR[1]; ys = lambda r: YH + sy * (-r) if False else YH + r          # y of relative position r (+r toward +Y, the web side)
+    top = 6.0
+    pf = [(ys(12.0 - 0.01), top)] + [(ys(d), zcut(d)) for d in (12.0, 14.0, 15.0, 16.0, 17.0)] + [(ys(17.0), -T), (ys(30.0), -T), (ys(30.0), top)]       # web-side corner relief, flange top follows the pocket roof
+    pr = [(ys(-12.0), top)] + [(ys(-d), zcut(d)) for d in (12.0, 14.0, 15.0, 16.0)] + [(ys(REL_REAR), zcut(-REL_REAR)), (ys(REL_REAR), -T), (ys(-40.0), -T), (ys(-40.0), top)]    # free rear edge: flange removed behind REL_REAR
+    out = None
+    for pts in (pf, pr):
+        w = Part.makePolygon([V(-REL_L, y, z) for y, z in pts] + [V(-REL_L, pts[0][0], pts[0][1])]); f = Part.Face(w).extrude(V(2 * REL_L, 0, 0))
+        out = f if out is None else out.fuse(f)
+    return out
+RELIEF = relief_solid() if PROFILE == "channel" and env("RELIEF", "1") == "1" else None
+final = body.cut(HOLE_CUT)
+if RELIEF is not None: final = final.cut(RELIEF)
+final = final.removeSplitter()   # 10.9 mm through both faces
 for sg in (+1, -1):                                              # bush bore through each end cylinder, front to rear
     final = final.cut(Part.makeCylinder(BUSH_BORE / 2, LEN + 40, V(sg * XC, YC - LEN / 2 - 20, ZC), V(0, 1, 0)))
 final = final.removeSplitter()
@@ -173,7 +195,7 @@ x0t = XC - R_OUT
 def trimbox(sg): return Part.makeBox(60, 200, 100, V(x0t if sg > 0 else -x0t - 60, -100, (CLEAR_Z if FLOOR else -2000) - 100))
 cylOD = {+1: Part.makeCylinder(R_OUT, LEN, V(XC, YC - LEN / 2, ZC), V(0, 1, 0)), -1: Part.makeCylinder(R_OUT, LEN, V(-XC, YC - LEN / 2, ZC), V(0, 1, 0))}
 P_ = {}
-P_["seat_tube"] = centre.cut(HOLE_CUT).removeSplitter()
+P_["seat_tube"] = (centre.cut(HOLE_CUT).cut(RELIEF) if RELIEF is not None else centre.cut(HOLE_CUT)).removeSplitter()
 for sg, nm in ((+1, "R"), (-1, "L")):
     boreL = Part.makeCylinder(BUSH_BORE / 2, LEN + 40, V(sg * XC, YC - LEN / 2 - 20, ZC), V(0, 1, 0))      # bore line kept clear beyond the faces too (bolt / plates)
     kn = (knee if sg > 0 else kneeL).cut(cylOD[sg]).cut(boreL).removeSplitter()
@@ -189,9 +211,9 @@ if PROFILE == "channel":
     def sleeve(p0, p1, ey, ez):
         o = prism(p0, p1, ey, ez, solid=True, prof=rrect(u0, u1, v0, v1, 0.0))
         return o.cut(prism(p0, p1, ey, ez, solid=True, prof=rrect(u0 + SPL_W, u1 - SPL_W, v0 + SPL_W, v1 - SPL_W, 0.0))) if SPL_W > 0 else o
-    seat_s = sleeve(np.array([-XS - 60, YH, 0.0]), np.array([XS + 60, YH, 0.0]), ey_a, ez_a)
+    seat_s = sleeve(np.array([-XS - 60, YS, 0.0]), np.array([XS + 60, YS, 0.0]), ey_a, ez_a)
     knee_s2 = sleeve(J - b * 60, E, ey_b, ez_b)
-    A_ = seat_s.common(halfspace(J, n, [0, YH, -20])).common(halfspace(J - n * SPL_L, n, J)).removeSplitter()
+    A_ = seat_s.common(halfspace(J, n, [0, YS, -20])).common(halfspace(J - n * SPL_L, n, J)).removeSplitter()
     B_ = knee_s2.common(hs_knee).common(halfspace(J + n * SPL_L, n, J)).removeSplitter()
     S_["splice_seat_R"], S_["splice_knee_R"] = A_, B_
     S_["splice_seat_L"], S_["splice_knee_L"] = A_.mirror(V(0, 0, 0), V(1, 0, 0)), B_.mirror(V(0, 0, 0), V(1, 0, 0))

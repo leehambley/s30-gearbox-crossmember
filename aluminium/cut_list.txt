@@ -1,12 +1,12 @@
-solids 1 valid True faces 59 aluminium 0.32 kg
-mitre normal [0.88  0.302 0.367 ] | turn angle 56.8 deg (plan 44.1, rise 40.2)
-CENTRE tube (both ends mitred): cut angle off square: top-face 19.0 deg, side-face 22.7 deg
-   top outer edge, +u side    length 156.3
-   top outer edge, -u side    length 183.7
-   bottom, +u side            length 189.7
-   bottom, -u side            length 217.1
-KNEE tube x2 (one end mitred, other end square to the cylinder): mitre cut top-face -19.0 deg, side-face -22.7 deg
-   top outer edge, +u side    length 50.6
-   top outer edge, -u side    length 64.4
-   bottom, +u side            length 67.3
-   bottom, -u side            length 81.1
+solids 1 valid True faces 72 aluminium 0.31 kg
+mitre normal [0.872 0.333 0.359] | turn angle 58.7 deg (plan 48.2, rise 38.8)
+CENTRE tube (both ends mitred): cut angle off square: top-face 20.9 deg, side-face 22.4 deg
+   top outer edge, +u side    length 154.7
+   top outer edge, -u side    length 185.3
+   bottom, +u side            length 187.7
+   bottom, -u side            length 218.3
+KNEE tube x2 (one end mitred, other end square to the cylinder): mitre cut top-face -20.9 deg, side-face -22.4 deg
+   top outer edge, +u side    length 53.0
+   top outer edge, -u side    length 68.3
+   bottom, +u side            length 69.4
+   bottom, -u side            length 84.7
