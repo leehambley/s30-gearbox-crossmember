@@ -27,7 +27,7 @@ Sources: [Classic Z Car Club: 240SX FS5W71C into 280Z](https://www.classiczcars.
 
 - **Frame:** origin at the central hole centre, +Z is the hole axis (seat face up), X is the long axis, Y is front–rear (end-cylinder axes run along Y). Rear = −Y.
 - **Seat tube:** 40×40×3 aluminium C-channel, **sharp corners (no radius)**, laid so the **top flange is the seat face**, the **web is on the front (+Y)** and the bottom flange closes the lower side, **open to the rear (-Y)**. That puts three faces (top flange, web, bottom flange) into the load path, and the open rear face is the one that did nothing on the knees. Both ends compound-mitred. Straight seat section ≥ 170 mm so the rubber isolator sits on a flat. Seat face (top of the top flange) at z = 0, **bore axes 21 mm above it** (owner-measured). Any radius or clearance on the top edges for the isolator is not modelled (to be added by the builder; there is a 3 mm flange, 40 mm wide, to take it from).
-- **Central hole:** Ø10.9 through the top and bottom flanges, exactly **35.0 mm rearward** of the cylinder mid-plane.
+- **Central hole:** Ø10.9 through the **top (seat) flange only**, exactly **35.0 mm rearward** of the cylinder mid-plane. No hole in the bottom flange: the nut and bolt are placed through the open rear (`HOLE_BOTH=1` restores a through hole).
 - **Knee tubes ×2:** same channel, mitred to the seat tube (~55° turn: ~44° in plan, ~36° rise), cut out around the end cylinder, then relieved with an R34 × 70 mm round clearance coaxial with each bore, outside both cylinder faces (for the plates / bolt / tool access).
 - **End cylinders ×2:** Ø35 × 3 mm round tube, 42 mm long, at x = ±124.5, **bore Ø29**. The poly bushes (originally Ø34.1) are turned down to fit (owner; sleeve ID Ø12.65). Sit between two steel plates perpendicular to the tunnel.
 - **No drain slot:** the channel is open to the rear.
@@ -164,15 +164,15 @@ Holds the tubes and cylinders in position for tacking. The bracket sits seat-fac
 |---|---|
 | Files | `fixture_left.stl`, `fixture_centre.stl`, `fixture_right.stl` (+ `.step`, `fixture.FCStd`) |
 | Sections | 3: left (x -152..-50), centre (-50..50), right (50..152); left and right are mirror images |
-| Size per section | left/right **102 x 114 x 81 mm**, centre **100 x 114 x 62 mm** (X x Y x Z) |
+| Size per section | left/right **102 x 114 x 81 mm**, centre **100 x 114 x 16 mm** (X x Y x Z) |
 | Assembled | about 304 x 114 x 81 mm |
 | Minimum printer | **110 x 120 mm bed, 85 mm Z height**; fits a 220 x 220 x 250 machine with plenty of room |
-| Material volume | left/right 233 cm³ each, centre 97 cm³ (563 cm³ total). Solid, no internal voids; at 15-20 % infill roughly 150-200 g of PLA (not re-measured on this branch) |
+| Material volume | left/right 233 cm³ each, centre 93 cm³ (559 cm³ total). Solid, no internal voids; at 15-20 % infill roughly 150-200 g of PLA (not re-measured on this branch) |
 | Orientation | Print as modelled: flat 8 mm base on the bed, no rotation |
 | Supports | **None.** Cylinders sit in printed half-round saddles (no bore stubs), and the cradles are swept upwards so nothing floats above a part. Checked layer by layer on this branch: the only overhang is the 3 mm stair-step treads under the knee tubes (about 3 mm² per layer, 16 layers), nothing else |
 | Cradles | Cut from the real tube and cylinder shapes grown by **0.4 mm** (`CLR`) so the parts drop in without force |
 | Cylinders | Located axially by two 10 mm uprights 42.6 mm apart and radially by the saddle; the bush bore is not used (so `BORE` no longer matters) |
-| Seat hole | Ø10.4 pin on a Ø22 boss locates the Ø10.9 hole through the top flange (the channel is open to the rear) |
+| Seat hole | Ø22 boss under the seat tube (no pin: the bottom flange has no hole, the conforming cradles locate the tube) |
 | Joints | Horizontal Ø4.2 x 14 mm sockets, two per joint face (y = -40 and +15, 4 mm above the bed). Use four 4 mm pins about 26 mm long (cut-off 4 mm rod or bolts) |
 
 Known issue: the fixture overlaps the bracket by about 28 mm³ in total at the mitre faces (a sliver of a few tenths of a mm). Ignore it or scrape it; it does not affect fit.

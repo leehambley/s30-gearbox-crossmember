@@ -120,7 +120,9 @@ kn_c = cleared(prism(J - b * 60, E, ey_b, ez_b, solid=True, prof=outer_c).common
 kn_cL = kn_c.mirror(V(0, 0, 0), V(1, 0, 0))
 cyl_c = [Part.makeCylinder(R_OUT + CV, LEN + 2 * CV, V(sg * XC, YC - LEN / 2 - CV, ZC), V(0, 1, 0)) for sg in (+1, -1)]
 Part.makeCompound([cen_c, kn_c, kn_cL, cyl_c[0], cyl_c[1]]).exportBrep(os.path.join(HERE, "pieces_clr.brep"))
-final = body.cut(Part.makeCylinder(5.45, B + 10, V(0, YH, -B - 5))).removeSplitter()   # 10.9 mm through both faces
+# mounting hole: through the top (seat) flange only when the profile is the open channel (the nut and bolt go in from the open rear); through both faces for the box tube
+HOLE_CUT = Part.makeCylinder(5.45, B + 10, V(0, YH, -B - 5)) if (PROFILE == "box" or env("HOLE_BOTH", "0") == "1") else Part.makeCylinder(5.45, T + 5, V(0, YH, -T - 0.0))
+final = body.cut(HOLE_CUT).removeSplitter()   # 10.9 mm through both faces
 for sg in (+1, -1):                                              # bush bore through each end cylinder, front to rear
     final = final.cut(Part.makeCylinder(BUSH_BORE / 2, LEN + 40, V(sg * XC, YC - LEN / 2 - 20, ZC), V(0, 1, 0)))
 final = final.removeSplitter()
@@ -149,7 +151,7 @@ x0t = XC - R_OUT
 def trimbox(sg): return Part.makeBox(60, 200, 100, V(x0t if sg > 0 else -x0t - 60, -100, (CLEAR_Z if FLOOR else -2000) - 100))
 cylOD = {+1: Part.makeCylinder(R_OUT, LEN, V(XC, YC - LEN / 2, ZC), V(0, 1, 0)), -1: Part.makeCylinder(R_OUT, LEN, V(-XC, YC - LEN / 2, ZC), V(0, 1, 0))}
 P_ = {}
-P_["seat_tube"] = centre.cut(Part.makeCylinder(5.45, B + 10, V(0, YH, -B - 5))).removeSplitter()
+P_["seat_tube"] = centre.cut(HOLE_CUT).removeSplitter()
 for sg, nm in ((+1, "R"), (-1, "L")):
     boreL = Part.makeCylinder(BUSH_BORE / 2, LEN + 40, V(sg * XC, YC - LEN / 2 - 20, ZC), V(0, 1, 0))      # bore line kept clear beyond the faces too (bolt / plates)
     kn = (knee if sg > 0 else kneeL).cut(cylOD[sg]).cut(boreL).removeSplitter()

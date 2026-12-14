@@ -44,7 +44,7 @@ def build(name, xa, xb):
             cc = c.copy(); cc.translate(V(0, 0, dz)); body = body.cut(cc)
     if xa <= 0 <= xb:                                                                       # seat-hole locating boss + pin
         body = body.fuse(Part.makeCylinder(11, -40 - ZB, V(0, YH, ZB)))
-        body = body.fuse(Part.makeCylinder((HOLE - 0.5) / 2, 6 - ZB, V(0, YH, ZB)))
+        if os.environ.get("HOLE_BOTH", "0") == "1" or os.environ.get("PROFILE", "channel") == "box": body = body.fuse(Part.makeCylinder((HOLE - 0.5) / 2, 6 - ZB, V(0, YH, ZB)))      # locating pin only where the hole goes through both faces (open channel: no bottom hole, the cradles locate)
     for xd, d in ((xa, 1), (xb, -1)):                                                       # horizontal 5.2 mm dowel sockets in the joint faces
         if (name == "left" and d == 1) or (name == "right" and d == -1): continue
         for yd in (-40.0, 15.0):
