@@ -19,6 +19,12 @@ The tube lies **flat along X** and is clamped on two opposite flats in a plain v
 
 ## Plan views of the toolpaths (from the posted G-code)
 
+FreeCAD view of the four right-knee setups (blank translucent grey, finished knee orange, cutting moves green, rapids red):
+
+![FreeCAD setups](images/flat_sheet.png)
+
+Plan views drawn from the posted G-code (`images/flat_{R,L}_plan.png`):
+
 Right knee:
 
 ![R plan](images/flat_R_plan.png)
