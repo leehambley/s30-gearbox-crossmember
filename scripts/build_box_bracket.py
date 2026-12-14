@@ -81,6 +81,24 @@ knee = cleared(knee_h).cut(cylOD0).removeSplitter()                         # cu
 _sol = sorted(knee.Solids, key=lambda s: -s.Volume)
 if len(_sol) > 1:                                                              # channel: a loose flange fragment beyond the cylinder is offcut, not part of the knee
     print("knee: dropping %d loose fragment(s), %s mm3" % (len(_sol) - 1, ", ".join("%.0f" % s.Volume for s in _sol[1:]))); knee = _sol[0]
+# trim everything that sticks out beyond the end cylinder's outer tangent (x > XC + R_OUT): flange wings that hold nothing and could foul the body
+KNEE_XTRIM = float(env("KNEE_XTRIM", XC + R_OUT))
+if PROFILE == "channel" and KNEE_XTRIM < 1e3:
+    _v0 = knee.Volume; knee = knee.cut(Part.makeBox(100, 400, 400, V(KNEE_XTRIM, -200, -200))).removeSplitter(); print("knee: trimmed %.0f mm3 beyond x = %.1f" % (_v0 - knee.Volume, KNEE_XTRIM))
+# drop material that is far from the load path: the convex hull of the mitre face and the cylinder weld faces, grown by KNEE_HULL mm, is kept; flange wings outside it carry nothing
+KNEE_HULL = float(env("KNEE_HULL", 0.0))      # off by default: it also thins the neck (at +6 mm the end section drops to ~40-140 mm2)
+if PROFILE == "channel" and KNEE_HULL > 0:
+    from scipy.spatial import ConvexHull
+    hp = []
+    for f in knee.Faces:
+        sn = f.Surface.__class__.__name__
+        if sn == "Plane" and abs(abs(f.normalAt(0, 0).dot(V(*n))) - 1) < 0.01: hp += [list(v_.Point) for v_ in f.Vertexes]
+        if sn == "Cylinder" and abs(f.Surface.Radius - R_OUT) < 0.05: hp += [list(v_) for v_ in f.tessellate(1.0)[0]]
+    hh = ConvexHull(np.array(hp)); kept = knee
+    for e_ in np.unique(np.round(hh.equations, 4), axis=0):
+        nv = V(float(e_[0]), float(e_[1]), float(e_[2])); bx_ = Part.makeBox(600, 600, 600, V(-300, -300, -600)); bx_.Placement = App.Placement(nv * (-float(e_[3]) + KNEE_HULL), App.Rotation(V(0, 0, 1), nv)); kept = kept.common(bx_)
+    print("knee: load-path hull trim (+%.1f mm) removes %.0f mm3 (%.0f %% of the knee)" % (KNEE_HULL, knee.Volume - kept.Volume, 100 * (knee.Volume - kept.Volume) / knee.Volume))
+    knee = kept.removeSplitter(); _s = sorted(knee.Solids, key=lambda s_: -s_.Volume); knee = _s[0]
 # clip sharp flange tips (face-corner angle below TIP_ANG deg): a plane TIP_CUT mm in along the bisector removes the feather tip (curls under the torch, dents easily)
 TIP_ANG, TIP_CUT = float(env("TIP_ANG", 28)), float(env("TIP_CUT", 6.0))
 def clip_tips(sh):

@@ -45,6 +45,7 @@ Sources: [Classic Z Car Club: 240SX FS5W71C into 280Z](https://www.classiczcars.
 ![problem areas](render/problem_areas.png)
 
 - The neck between the mitre and the end cylinder, where the R17.5 cut-out and the R34 relief meet, drops to about 150–180 mm² (about half of the 342 mm² full channel section). That is the weakest load path. Widening the R34 relief (`ACC_R`) did not change it, since the R17.5 cut-out sets it.
+- Anything of the knee beyond the end cylinder's outer tangent (x > 142 mm, a 324 mm³ wing up to 9 mm proud, holding nothing) is trimmed flat, so no flange sticks out past the cylinder towards the body (`KNEE_XTRIM`; purple line on the templates).
 - Sharp flange tips below 28° are clipped 6 mm in (`TIP_ANG`, `TIP_CUT`; `TIP_CUT=0` disables), which leaves small flats instead of feather tips. The clipping leaves a few milder corners (15–27°) to dress by hand.
 - The mitre tip tapers to a feather edge over about 12 mm; the splice backs that up.
 

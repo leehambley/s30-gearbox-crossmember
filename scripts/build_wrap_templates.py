@@ -58,7 +58,8 @@ r = np.hypot(Pt[..., 0] - XC, Pt[..., 2] - ZC); ay = np.abs(Pt[..., 1] - YC)
 A = np.minimum(R_OUT - r, LEN / 2 - ay)                                  # inside cylinder cut-out (>0 removed)
 Bc = np.minimum.reduce([ACC_R - r, ay - LEN / 2, LEN / 2 + ACC_D - ay])  # inside R34 clearance beyond both faces
 kA, kB = -A, -Bc
-keep = np.minimum.reduce([dm, de, kA, kB])
+kX = (XC + R_OUT) - Pt[..., 0]                                         # trim: nothing beyond the cylinder's outer tangent plane
+keep = np.minimum.reduce([dm, de, kA, kB, kX])
 tmin = tg[np.where((keep > 0).any(axis=1))[0].min()]
 print("kept region reaches t=%.1f .. %.1f (E-end)" % (tmin, t_end))
 # check against cut_list.txt (sharp-corner edge lengths): mitre curve at (hb,0) etc.
@@ -87,6 +88,7 @@ def page(pdf, side):
         if on[k] and on[k + 1]: ax.plot([xs_[k], xs_[k + 1]], [ytop, ytop], "k", lw=2.2, solid_capstyle="butt")
     mc(kA, okB & okM & okE, "#0050c8", 1.4)                        # cylinder cut-out
     mc(kB, okA & okM & okE, "#008000", 1.4)                        # R34 clearance
+    mc(kX, (kA > 0) & okB & okM & okE, "#8000a0", 1.4)             # flat trim at the cylinder outer tangent
     for f in folds:                                                 # fold / tangent lines of the R6 corners
         for off in (0, PER):
             xs = X(f + off - PER if f + off - PER >= -8 else f + off)
@@ -105,7 +107,7 @@ def page(pdf, side):
     ax.text(W / 2, 267, "Printed side OUT, E end level with a square-cut end, seam on the bottom flat, REAR is open (paper bridges it); repeats 8 mm each side.", ha="center", fontsize=6.6)
     ax.text(W / 2, 261, "Seen from outside with the E end up, the flats read %s." % ("BOTTOM, REAR, TOP, FRONT (left to right)" if mir else "BOTTOM, FRONT, TOP, REAR (left to right)"), ha="center", fontsize=6.6)
     ly = ybot - 20
-    for i, (col, txt) in enumerate((("#d00000", "mitre cut to the seat tube"), ("#0050c8", "R%.1f cut-out around the end cylinder" % R_OUT), ("#008000", "R%g round clearance (coaxial with the bore)" % ACC_R), ("k", "square end"))):
+    for i, (col, txt) in enumerate((("#d00000", "mitre cut to the seat tube"), ("#0050c8", "R%.1f cut-out around the end cylinder" % R_OUT), ("#008000", "R%g round clearance (coaxial with the bore)" % ACC_R), ("#8000a0", "flat trim at the cylinder outer tangent (x = %.1f)" % (XC + R_OUT)), ("k", "square end"))):
         ax.plot([20, 32], [ly - 6 * i] * 2, color=col, lw=1.6); ax.text(35, ly - 6 * i, txt, va="center", fontsize=7.5)
     ax.plot([130, 135], [ly, ly - 0.0], color="none")
     ax.add_patch(plt.Rectangle((124, ly - 8), 12, 7, fill=False, hatch="////", ec="0.6", lw=0.5)); ax.text(139, ly - 4.5, "= waste (cut away)", va="center", fontsize=7.5)
