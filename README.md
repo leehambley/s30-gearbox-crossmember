@@ -67,6 +67,8 @@ Two sets, for **R6** (`templates/knee_wrap_templates_r6.pdf`) and **R8** (`knee_
 
 `cam/` has FreeCAD CAM (Path) jobs for both knee tubes: a square-cut tube milled flat in a normal vice, rolled 90° between 4 setups, with vertical-wall Pocket ops through the top wall, plus sample G-code and plan views. The tool controllers are placeholders. See [cam/README.md](cam/README.md) for the setup sheet, work offsets and limits (nothing machine-proven).
 
+![Knee tube CAM setups: four flat setups, right knee](cam/images/flat_sheet.png)
+
 ## Welding fixture (3D printed)
 
 ![Fixture with the bracket in place](render/fixture_with_bracket.png)
