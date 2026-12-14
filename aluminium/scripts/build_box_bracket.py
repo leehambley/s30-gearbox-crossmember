@@ -12,9 +12,7 @@ B = float(env("BOX", 40)); T = float(env("WALL", 3)); SHIFT = float(env("HOLE_SH
 XS = float(env("STRAIGHT", 170)) / 2
 PROFILE = env("PROFILE", "channel"); TUBE_OD = float(env("TUBE_OD", 35.0))
 BUSH_BORE = float(env("BUSH_BORE", 29.0)); SLEEVE_ID = 12.65; SLEEVE_OD = float(env("SLEEVE_OD", 16.0))   # poly bush bore (owner); sleeve ID owner, sleeve OD assumed
-SEAT_T = float(env("SEAT_PLATE_T", 4.0)) if PROFILE == "channel" else 0.0     # seat cap plate on the top flange (isolator is 60 mm wide, the channel is 40): z = 0 is the top of the channel flange, the seat face is at z = SEAT_T
-SEAT_W, SEAT_L = float(env("SEAT_PLATE_W", 64.0)), float(env("SEAT_PLATE_L", 150.0))
-XC, YC, ZC, R_OUT, LEN = 124.5, 1.2, float(env("ZC", 21.0)) + SEAT_T, TUBE_OD / 2, 42.0      # bore axis ZC above the flange top = 21 above the seat face (plate top)      # solid end cylinders, axis // Y
+XC, YC, ZC, R_OUT, LEN = 124.5, 1.2, float(env("ZC", 21.0)), TUBE_OD / 2, 42.0      # solid end cylinders, axis // Y
 YH = YC + SHIFT * DIR[1]; hb = B / 2        # hole is SHIFT mm rearwards of the cylinder mid-plane (y = YC)
 
 def box_pts(h0, h1):        # square in (u across, v up); top face at v=0
@@ -47,7 +45,7 @@ refl = lambda v, n: v - 2 * np.dot(v, n) * n
 a = np.array([1.0, 0, 0]); ey_a = np.array([0, 1.0, 0]); ez_a = np.array([0, 0, 1.0])
 J = np.array([XS, YH, 0.0])
 FLOOR = int(env("FLOOR", 0))              # 1 = also trim everything below CLEAR_Z beyond the cylinder inner edge (leaves flat plate-like tabs); owner: no clearance needed below, so off
-CLEAR_Z = float(env("CLEAR_Z", ZC - R_OUT))     # lowest material under the cylinders = where the scanned skirt met them (z=0 is the seat face)
+CLEAR_Z = float(env("CLEAR_Z", 3.5))     # lowest material under the cylinders = where the scanned skirt met them (z=0 is the seat face)
 def frames_for(E):
     Lb = np.linalg.norm(E - J); b = (E - J) / Lb; n = (a + b) / np.linalg.norm(a + b)
     return Lb, b, n, refl(ey_a, n), refl(ez_a, n)
@@ -121,7 +119,7 @@ def clip_tips(sh):
                 a1, a2 = away(e), away(e2); ang = math.degrees(math.acos(max(-1, min(1, a1.dot(a2)))))
                 if 0.5 < ang < TIP_ANG and not any((q - r_[0]).Length < 0.5 for r_ in pts): pts.append((q, (a1 + a2) / (a1 + a2).Length, ang))
     for q, bis, ang in pts:
-        dd = min(float(env("TIP_MAX", 8.0)), max(TIP_CUT, 1.25 / math.tan(math.radians(ang) / 2)))       # clip deep enough to leave a flat at least ~2.5 mm wide
+        dd = min(float(env("TIP_MAX", 20.0)), max(TIP_CUT, 1.25 / math.tan(math.radians(ang) / 2)))       # clip deep enough to leave a flat at least ~2.5 mm wide
         lat = dd * math.tan(math.radians(ang) / 2) + 3.0
         print("knee: clipping %.1f deg tip at (%.1f, %.1f, %.1f), %.1f mm in" % (ang, q.x, q.y, q.z, dd))
         cutter = Part.makeBox(2 * lat, 2 * lat, dd + 2, V(-lat, -lat, -dd - 2)); cutter.Placement = App.Placement(q + bis * dd, App.Rotation(V(0, 0, 1), bis))
@@ -145,13 +143,8 @@ kn_cL = kn_c.mirror(V(0, 0, 0), V(1, 0, 0))
 cyl_c = [Part.makeCylinder(R_OUT + CV, LEN + 2 * CV, V(sg * XC, YC - LEN / 2 - CV, ZC), V(0, 1, 0)) for sg in (+1, -1)]
 Part.makeCompound([cen_c, kn_c, kn_cL, cyl_c[0], cyl_c[1]]).exportBrep(os.path.join(HERE, "pieces_clr.brep"))
 # mounting hole: through the top (seat) flange only when the profile is the open channel (the nut and bolt go in from the open rear); through both faces for the box tube
-HOLE_CUT = Part.makeCylinder(5.45, B + 10, V(0, YH, -B - 5)) if (PROFILE == "box" or env("HOLE_BOTH", "0") == "1") else Part.makeCylinder(5.45, T + SEAT_T + 5, V(0, YH, -T - 0.0))
-seat_plate = None
-if SEAT_T > 0:
-    seat_plate = Part.makeBox(SEAT_L, SEAT_W, SEAT_T, V(-SEAT_L / 2, YH - SEAT_W / 2, 0.0))
-    seat_plate = seat_plate.makeFillet(6.0, [e_ for e_ in seat_plate.Edges if abs(e_.tangentAt(e_.FirstParameter).z) > 0.99])      # R6 plan corners
-    body = body.fuse(seat_plate)
-final = body.cut(HOLE_CUT).removeSplitter()   # 10.9 mm through the top flange (and the seat plate), or both faces for the box tube
+HOLE_CUT = Part.makeCylinder(5.45, B + 10, V(0, YH, -B - 5)) if (PROFILE == "box" or env("HOLE_BOTH", "0") == "1") else Part.makeCylinder(5.45, T + 5, V(0, YH, -T - 0.0))
+final = body.cut(HOLE_CUT).removeSplitter()   # 10.9 mm through both faces
 for sg in (+1, -1):                                              # bush bore through each end cylinder, front to rear
     final = final.cut(Part.makeCylinder(BUSH_BORE / 2, LEN + 40, V(sg * XC, YC - LEN / 2 - 20, ZC), V(0, 1, 0)))
 final = final.removeSplitter()
@@ -181,7 +174,6 @@ def trimbox(sg): return Part.makeBox(60, 200, 100, V(x0t if sg > 0 else -x0t - 6
 cylOD = {+1: Part.makeCylinder(R_OUT, LEN, V(XC, YC - LEN / 2, ZC), V(0, 1, 0)), -1: Part.makeCylinder(R_OUT, LEN, V(-XC, YC - LEN / 2, ZC), V(0, 1, 0))}
 P_ = {}
 P_["seat_tube"] = centre.cut(HOLE_CUT).removeSplitter()
-if seat_plate is not None: P_["seat_plate"] = seat_plate.cut(HOLE_CUT).removeSplitter()
 for sg, nm in ((+1, "R"), (-1, "L")):
     boreL = Part.makeCylinder(BUSH_BORE / 2, LEN + 40, V(sg * XC, YC - LEN / 2 - 20, ZC), V(0, 1, 0))      # bore line kept clear beyond the faces too (bolt / plates)
     kn = (knee if sg > 0 else kneeL).cut(cylOD[sg]).cut(boreL).removeSplitter()

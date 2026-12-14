@@ -7,7 +7,7 @@ sys.stdout.reconfigure(line_buffering=True)
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, "..")
 env = os.environ.get
 BORE = float(env("BORE", 34.1)); CLR = float(env("CLR", 0.4)); HOLE = 10.9
-XC, YC, ZC, LEN, YH = 124.5, 1.2, 21.0 + float(os.environ.get("SEAT_PLATE_T", 4.0)), 42.0, 1.2 - 35.0
+XC, YC, ZC, LEN, YH = 124.5, 1.2, 21.0, 42.0, 1.2 - 35.0
 ZB = -48.0; BT = 8.0                        # fixture base top / base thickness (tube underside is z=-40)
 Y0, Y1 = -62.0, 52.0                        # base plate y extent
 pcs = Part.Shape(); pcs.importBrep(os.path.join(HERE, "pieces.brep"))
