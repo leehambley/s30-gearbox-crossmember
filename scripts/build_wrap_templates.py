@@ -1,4 +1,4 @@
-# Paper wrap-around templates (1:1, A4) for the two knee tubes: the cut lines on the OUTER surface of the 40x40 R6 tube, unrolled flat.
+# Paper wrap-around templates (1:1, A4) for the two knee tubes: the cut lines on the OUTER surface of the 40x40x3 C-channel (sharp corners, web on top, open side down), unrolled flat.
 # Run: python3 scripts/build_wrap_templates.py     (numpy + matplotlib only; replicates the knee-end solve of build_box_bracket.py)
 # env: ROUND_OUT=6 (outer corner radius; run with ROUND_OUT=8 for the R8 set) BOX=40 WALL=3 ZC=21 HOLE_SHIFT=35 STRAIGHT=170 ACC_R=34 ACC_D=70 CLEAR_Z=-3.6
 import numpy as np, os, math
@@ -7,8 +7,8 @@ import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
 env = os.environ.get
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "templates"); os.makedirs(OUT, exist_ok=True)
-B = float(env("BOX", 40)); hb = B / 2; RO = float(env("ROUND_OUT", 6)); SHIFT = float(env("HOLE_SHIFT", 35)); XS = float(env("STRAIGHT", 170)) / 2
-XC, YC, ZC, R_OUT, LEN = 124.5, 1.2, float(env("ZC", 21)), 19.6, 42.0
+B = float(env("BOX", 40)); hb = B / 2; RO = float(env("ROUND_OUT", 0)); SHIFT = float(env("HOLE_SHIFT", 35)); XS = float(env("STRAIGHT", 170)) / 2
+XC, YC, ZC, R_OUT, LEN = 124.5, 1.2, float(env("ZC", 21)), float(env("TUBE_OD", 35.0)) / 2, 42.0
 ACC_R, ACC_D = float(env("ACC_R", 34)), float(env("ACC_D", 70)); CLEAR_Z = float(env("CLEAR_Z", -3.6))
 YH = YC - SHIFT
 refl = lambda v, n: v - 2 * np.dot(v, n) * n
@@ -85,7 +85,7 @@ def page(pdf, side):
     xs_ = X(sg); on = (okA & okB & okM)[-1]                        # square end = top edge of the strip, where material reaches it
     for k in range(len(sg) - 1):
         if on[k] and on[k + 1]: ax.plot([xs_[k], xs_[k + 1]], [ytop, ytop], "k", lw=2.2, solid_capstyle="butt")
-    mc(kA, okB & okM & okE, "#0050c8", 1.4)                        # R19.6 cylinder cut-out
+    mc(kA, okB & okM & okE, "#0050c8", 1.4)                        # cylinder cut-out
     mc(kB, okA & okM & okE, "#008000", 1.4)                        # R34 clearance
     for f in folds:                                                 # fold / tangent lines of the R6 corners
         for off in (0, PER):
@@ -100,9 +100,9 @@ def page(pdf, side):
     ax.text(x0 + (PER + 16) / 2, ybot - 3, "bottom edge of paper: stock must be at least %.0f mm long" % (t_end - tmin + 0.0), ha="center", va="top", fontsize=6, color="0.3")
     for s0, lab in ((0.0, "overlap / tape"), (PER, "overlap / tape")):
         pass
-    ax.text(W / 2, 282, "Knee tube %s - wrap template, 40 x 40 x 3 box tube, outer corner R%g" % (side, RO), ha="center", fontsize=12, weight="bold")
+    ax.text(W / 2, 282, "Knee tube %s - wrap template, 40x40x3 C-channel" % side, ha="center", fontsize=12, weight="bold")
     ax.text(W / 2, 274, "Print at 100 % / actual size (no 'fit to page'). Check the 50 mm bar below with a rule.", ha="center", fontsize=8)
-    ax.text(W / 2, 267, "Wrap with the printed side OUT, the E end level with a square-cut end of the stock, seam on the BOTTOM flat; the pattern repeats 8 mm each side.", ha="center", fontsize=6.6)
+    ax.text(W / 2, 267, "Printed side OUT, E end level with a square-cut end, seam across the open BOTTOM (paper bridges it); repeats 8 mm each side.", ha="center", fontsize=6.6)
     ax.text(W / 2, 261, "Seen from outside with the E end up, the flats read %s." % ("BOTTOM, REAR, TOP, FRONT (left to right)" if mir else "BOTTOM, FRONT, TOP, REAR (left to right)"), ha="center", fontsize=6.6)
     ly = ybot - 20
     for i, (col, txt) in enumerate((("#d00000", "mitre cut to the seat tube"), ("#0050c8", "R%.1f cut-out around the end cylinder" % R_OUT), ("#008000", "R%g round clearance (coaxial with the bore)" % ACC_R), ("k", "square end"))):
@@ -113,7 +113,7 @@ def page(pdf, side):
     ax.plot([20, 70], [ly - 32] * 2, "k", lw=1.2)
     for k in range(6): ax.plot([20 + 10 * k] * 2, [ly - 32, ly - 34.5 if k % 5 else ly - 36], "k", lw=0.8)
     ax.text(45, ly - 40, "50 mm", ha="center", fontsize=8)
-    ax.text(W / 2, 8, "S30 gearbox crossmember - %s knee tube. Dimensions assume R%g corners and %.0f mm wall; mark, cut, then dress to the line." % (side, RO, B and 3), ha="center", fontsize=6, color="0.4")
+    ax.text(W / 2, 8, "S30 gearbox crossmember - %s knee tube, R%g corners, %.0f mm wall. BOTTOM = open side (flange tips only). Mark, cut, dress to the line." % (side, RO, B and 3), ha="center", fontsize=6, color="0.4")
     pdf.savefig(fig); fig.savefig(os.path.join(OUT, "knee_wrap_r%g_%s.png" % (RO, side)), dpi=110); plt.close(fig)
 with PdfPages(os.path.join(OUT, "knee_wrap_templates_r%g.pdf" % RO)) as pdf:
     for sd in ("R", "L"): page(pdf, sd)

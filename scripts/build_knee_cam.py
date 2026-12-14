@@ -1,6 +1,6 @@
 # FreeCAD CAM (Path) for the two knee tubes, everything machined FLAT in a normal vice (3-axis, vertical cutter, no wedges).
-# Blank: square-cut 40x40x3 R6 tube, approximately to length (mitre end carries STOCK_EXTRA mm of extra length, E end is cut square at length).
-# 4 setups per knee: the tube lies along X clamped on two opposite flats, each of its 4 walls is rolled to the top in turn (0/90/180/270 deg).
+# Blank: square-cut 40x40x3 aluminium C-channel (web on top, open side down), approximately to length (mitre end carries STOCK_EXTRA mm of extra length, E end is cut square at length).
+# 3 setups per knee: the channel lies along X, each of its 3 walls (web, flange, flange) is rolled to the top in turn (ROLLS=0,90,270 deg; the open side has no wall).
 # In each setup the top wall (3 mm) is cut through with Pocket ops over the 2D region it must lose, so every cut is a vertical wall.
 #   G54: X0 = E (square) end face, Y0 = tube centreline, Z0 = top of the tube.   Left knee = right knee mirrored in Y.
 # Run: freecadcmd scripts/build_knee_cam.py
@@ -13,9 +13,11 @@ i = [k for k, l in enumerate(src) if l.startswith("knee = cleared")][0]
 ns = {"__file__": os.path.join(HERE, "build_box_bracket.py")}
 exec(compile("\n".join(src[:i + 1]), "build_box_bracket(head)", "exec"), ns)
 E, b, ey_b, ez_b, prism, knee_h, knee_ref = ns["E"], ns["b"], ns["ey_b"], ns["ez_b"], ns["prism"], ns["knee_h"], ns["knee"]
-Tw, hb, BB = ns["T"], ns["hb"], ns["B"]
+Tw, hb, BB = ns["T"], ns["hb"], ns["B"]; B = BB
+knee_ref = max(knee_ref.Solids, key=lambda s: s.Volume)                         # same loose-fragment drop as build_box_bracket.py
 env = os.environ.get
 TOOL_D = float(env("TOOL_D", 10)); STEP = float(env("STEP_DOWN", 3)); STOCK_EXTRA = float(env("STOCK_EXTRA", 2.0))
+ROLLS = [int(x) for x in env("ROLLS", "0,90,270").split(",")]; ROLL_NAMES = {0: "web up", 90: "flange up (+Y side)", 180: "open side up", 270: "flange up (-Y side)"}
 PROUD = float(env("PROUD", 12.0)); GROW = TOOL_D / 2 + 0.5; THRU = Tw + 0.5                                  # floor = THRU below the top face
 import Path.Main.Job as PJ, Path.Op.Pocket as PK, Path.Post.Processor as PP
 
@@ -43,22 +45,19 @@ print("blank: %.1f mm long (mitre end +%.1f), final knee volume %.0f mm3, blank 
 SL0, SL1 = -1.7, -1.3                                                                  # thin slab used to take the 2D section of the wall
 slab = Part.makeBox(600, 600, SL1 - SL0, V(-400, -300, SL0))
 # printable sacrificial plug that fills the tube (supports the 3 mm walls against chatter / burrs / clamp crush; the cutter dips 0.5 mm into its top face)
-PLUG_L = Lstock - 4.0; PW_ = 2 * (hb - Tw) - 0.4
-w = PW_ / 2; rr = ns["RO"] - Tw - 0.2
-bx = Part.makeBox(PLUG_L, PW_, PW_, V(0, -w, -w))
-pl = bx.makeFillet(rr, [e for e in bx.Edges if abs(e.Vertexes[0].X - e.Vertexes[1].X) > PLUG_L - 1e-6])
-pl = pl.makeChamfer(1.0, [e for e in pl.Edges if abs(e.Vertexes[0].X - e.Vertexes[1].X) < 1e-6 and e.Length > 0])
+PLUG_L = Lstock - 4.0; PW_ = 2 * (hb - Tw) - 0.4; PH_ = B - Tw - 0.2                 # fills the U cavity: 33.6 wide, 36.8 tall (0.2 below the flange tips)
+bx = Part.makeBox(PLUG_L, PW_, PH_, V(0, -PW_ / 2, -PH_ / 2))
+pl = bx.makeChamfer(0.8, [e for e in bx.Edges if abs(e.Vertexes[0].X - e.Vertexes[1].X) < 1e-6])
 pd = App.newDocument("plug_tmp"); po = pd.addObject("Part::Feature", "plug"); po.Shape = pl; Part.export([po], os.path.join(OUT, "plug_knee_tube.step")); App.closeDocument(pd.Name)
 stl(pl, os.path.join(OUT, "plug_knee_tube.stl"))
-print("plug: %.1f x %.1f x %.1f mm, %.0f cm3, valid %s; tube inner %.1f x %.1f" % (pl.BoundBox.XLength, pl.BoundBox.YLength, pl.BoundBox.ZLength, pl.Volume / 1000, pl.isValid(), 2 * (hb - Tw), 2 * (hb - Tw)))
+print("plug: %.1f x %.1f x %.1f mm, %.0f cm3, valid %s; channel cavity %.1f wide x %.1f deep" % (pl.BoundBox.XLength, pl.BoundBox.YLength, pl.BoundBox.ZLength, pl.Volume / 1000, pl.isValid(), 2 * (hb - Tw), B - Tw))
 summary = []
 res_all = {}
 for side, mirror in (("R", False), ("L", True)):
     mir = (lambda s: s.mirror(V(0, 0, 0), V(0, 1, 0))) if mirror else (lambda s: s)         # machine-frame Y mirror gives the left knee
     blank0, final0 = mir(tr(blank_g, 0)), mir(tr(knee_ref, 0))
     remaining = blank0.copy(); setups = []
-    for k in range(4):
-        roll = 90 * k
+    for k, roll in enumerate(ROLLS):
         rot = lambda s, r=roll: tr_roll(s, r)
         def tr_roll(s, r):                                                              # roll a base-frame shape about the tube centreline
             a = math.radians(r); c, sn = math.cos(a), math.sin(a)
@@ -88,7 +87,7 @@ for side, mirror in (("R", False), ("L", True)):
         sim = blank
         for sol in cutters: sim = sim.cut(sol)
         setups.append((roll, blank, final, helpers, cutters))
-        print("  %s setup %d (roll %d deg): %d region(s), areas %s" % (side, k + 1, roll, len(faces), ", ".join("%.0f" % f.Area for f in faces)))
+        print("  %s setup %d (roll %d deg, %s): %d region(s), areas %s" % (side, k + 1, roll, ROLL_NAMES[roll], len(faces), ", ".join("%.0f" % f.Area for f in faces)))
     # whole-sequence check: apply the 4 setups' vertical cuts to the base blank and compare with the reference knee
     run = blank0.copy()
     for roll, blank, final, helpers, cutters in setups:
@@ -96,7 +95,7 @@ for side, mirror in (("R", False), ("L", True)):
         for sol in cutters: inv = inv.cut(sol)
         inv.rotate(V(0, 0, -BB / 2), V(1, 0, 0), -roll); run = inv
     over = final0.cut(run).Volume; under = run.cut(final0).Volume
-    print("%s: after 4 setups vs reference knee: material left over %.0f mm3, over-cut %.0f mm3 (reference removal %.0f mm3)" % (side, under, over, blank0.cut(final0).Volume))
+    print("%s: after all setups vs reference knee: material left over %.0f mm3, over-cut %.0f mm3 (reference removal %.0f mm3)" % (side, under, over, blank0.cut(final0).Volume))
     for k, (roll, blank, final, helpers, cutters) in enumerate(setups, 1):
         doc = App.newDocument("Knee%s_S%d" % (side, k))
         mb = doc.addObject("Part::Feature", "Blank_%s_setup%d" % (side, k)); mb.Shape = blank
@@ -104,7 +103,7 @@ for side, mirror in (("R", False), ("L", True)):
         hobjs = []
         for j, h in enumerate(helpers):
             ho = doc.addObject("Part::Feature", "Region%d" % (j + 1)); ho.Shape = h; hobjs.append(ho)
-        job = PJ.Create("Job_%s_S%d" % (side, k), [mb] + hobjs); job.Label = "Knee %s - setup %d (roll %d deg)" % (side, k, roll)
+        job = PJ.Create("Job_%s_S%d" % (side, k), [mb] + hobjs); job.Label = "Knee %s - setup %d (roll %d deg, %s)" % (side, k, roll, ROLL_NAMES[roll])
         tc = job.Tools.Group[0]; tc.Label = "T1 %gmm carbide 3-flute endmill" % TOOL_D; tc.ToolNumber = 1
         tc.Tool.Diameter = "%g mm" % TOOL_D; tc.Tool.Flutes = 3
         tc.SpindleSpeed = 3000; tc.HorizFeed = "500 mm/min"; tc.VertFeed = "120 mm/min"; tc.HorizRapid = "3000 mm/min"; tc.VertRapid = "1500 mm/min"

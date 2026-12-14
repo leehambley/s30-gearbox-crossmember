@@ -70,3 +70,6 @@ Each knee is a piece of 40x40x3 R6 tube, mitred to the crossmember, cut out arou
 
 ## Update: drainage / access pocket
 Stadium slot 130 x 26 mm (full-radius ends, `POCKET_L`, `POCKET_W`) through the BOTTOM wall of the seat tube only, centred on the mounting hole (y = -33.8), opposite the nut. Top wall (seat face) untouched. Open tube ends are intentional (cavity wax). Seat tube now 67.8 cm3; bracket 1.00 kg.
+
+## Update: aluminium C-channel variant (branch alu-channel)
+Seat and knee tubes are 40x40x3 aluminium C-channel with sharp corners (web on top as the seat face, open side down); end cylinders are 35 x 3 mm round tube (bore 29, poly bushes turned down to fit). `PROFILE=channel` is the default in `build_box_bracket.py` (`PROFILE=box` gives the old closed steel tube). No drain slot (open underneath). A 650 mm3 loose flange fragment beyond each cylinder is dropped from the knee. CAM: 3 flat setups per knee (web up, flange up, flange up), the open side is never rolled up; plug fills the U cavity. Wrap templates regenerated with ROUND_OUT=0 (open BOTTOM strip). Renders in `render/` were not regenerated.

@@ -1,4 +1,6 @@
-# Box-tube bracket: 3 mitred pieces of 40x40x3 tube + 2 solid end cylinders. Hole moved SHIFT mm to the rear (-Y).
+# Aluminium C-channel bracket (branch alu-channel): 3 mitred pieces of 40x40x3 sharp-cornered channel (web on top = isolator seat face, open side down) + 2 end cylinders
+# made from 35 mm OD x 3 mm wall round tube (bore 29: the poly bushes get turned down to fit). Hole moved SHIFT mm to the rear (-Y).
+# env PROFILE=box gives the old closed 40x40x3 box tube (set ROUND_OUT=6 TUBE_OD=39.2 BUSH_BORE=34.1 for the steel design).
 # Run: freecadcmd scripts/build_box_bracket.py     env: HOLE_SHIFT=35 HOLE_DIR="(0,-1,0)" STRAIGHT=170 BOX=40 WALL=3 ZC=21
 import FreeCAD as App, Part, math, os, sys, struct
 from FreeCAD import Vector as V
@@ -8,21 +10,23 @@ HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, ".."
 env = os.environ.get
 B = float(env("BOX", 40)); T = float(env("WALL", 3)); SHIFT = float(env("HOLE_SHIFT", 35)); DIR = eval(env("HOLE_DIR", "(0,-1,0)"))
 XS = float(env("STRAIGHT", 170)) / 2
-BUSH_BORE = float(env("BUSH_BORE", 34.1)); SLEEVE_ID = 12.65; SLEEVE_OD = float(env("SLEEVE_OD", 16.0))   # poly bush bore (owner); sleeve ID owner, sleeve OD assumed
-XC, YC, ZC, R_OUT, LEN = 124.5, 1.2, float(env("ZC", 21.0)), 19.6, 42.0      # solid end cylinders, axis // Y
+PROFILE = env("PROFILE", "channel"); TUBE_OD = float(env("TUBE_OD", 35.0))
+BUSH_BORE = float(env("BUSH_BORE", 29.0)); SLEEVE_ID = 12.65; SLEEVE_OD = float(env("SLEEVE_OD", 16.0))   # poly bush bore (owner); sleeve ID owner, sleeve OD assumed
+XC, YC, ZC, R_OUT, LEN = 124.5, 1.2, float(env("ZC", 21.0)), TUBE_OD / 2, 42.0      # solid end cylinders, axis // Y
 YH = YC + SHIFT * DIR[1]; hb = B / 2        # hole is SHIFT mm rearwards of the cylinder mid-plane (y = YC)
 
 def box_pts(h0, h1):        # square in (u across, v up); top face at v=0
     return [(-h0, -h1 * 0 + 0), ]
-RO = float(env("ROUND_OUT", 6.0))            # outer corner radius of the box tube (~2 x wall); inner radius = RO - T
+RO = float(env("ROUND_OUT", 0.0))            # outer corner radius of the box tube (~2 x wall); inner radius = RO - T
 def rrect(x0, x1, y0, y1, r):                # rounded rectangle in (u,v): list of ("L",p,q) / ("A",p,mid,q) in order
+    if r <= 1e-9: return [("L", (x0, y0), (x1, y0)), ("L", (x1, y0), (x1, y1)), ("L", (x1, y1), (x0, y1)), ("L", (x0, y1), (x0, y0))]
     c = r * (1 - math.sqrt(0.5)); e = []
     pts = [((x0 + r, y0), (x1 - r, y0)), ((x1, y0 + r), (x1, y1 - r)), ((x1 - r, y1), (x0 + r, y1)), ((x0, y1 - r), (x0, y0 + r))]
     arcs = [((x1 - r, y0), (x1 - c, y0 + c), (x1, y0 + r)), ((x1, y1 - r), (x1 - c, y1 - c), (x1 - r, y1)), ((x0 + r, y1), (x0 + c, y1 - c), (x0, y1 - r)), ((x0, y0 + r), (x0 + c, y0 + c), (x0 + r, y0))]
     for i in range(4): e.append(("L",) + pts[i]); e.append(("A",) + arcs[i])
     return e
 outer = rrect(-hb, hb, -B, 0, RO)
-inner = rrect(-hb + T, hb - T, -B + T, -T, RO - T)
+inner = rrect(-hb + T, hb - T, -B + T, -T, RO - T) if PROFILE == "box" else rrect(-hb + T, hb - T, -B - 2.0, -T, 0.0)      # channel: cavity open through the bottom
 def prism(p0, p1, ey, ez, solid=False, prof=None):
     def f(edges):
         g = lambda p: V(*(p0 + p[0] * ey + p[1] * ez))
@@ -61,7 +65,7 @@ centre = centre.common(halfspace(J, n, [0, YH, -20])).common(halfspace(Jm, nL, [
 # drainage / access pocket through the BOTTOM wall only, centred on the mounting hole (opposite the nut); stadium slot, full-radius ends (millable)
 PL, PW = float(env("POCKET_L", 130)), float(env("POCKET_W", 26))
 slot = Part.makeBox(PL - PW, PW, T + 2, V(-(PL - PW) / 2, YH - PW / 2, -B - 1)).fuse([Part.makeCylinder(PW / 2, T + 2, V(sx * (PL - PW) / 2, YH, -B - 1)) for sx in (-1, 1)])
-centre = centre.cut(slot).removeSplitter()
+if PROFILE == "box": centre = centre.cut(slot).removeSplitter()      # channel is open underneath: no drain slot
 hs_knee = halfspace(J, n, E)
 knee_h = prism(J - b * 60, E, ey_b, ez_b).common(hs_knee)                    # hollow knee tube, mitred to the crossmember
 knee_s = prism(J - b * 60, E, ey_b, ez_b, solid=True).common(hs_knee)        # its outer envelope (fixture cradles)
@@ -71,6 +75,9 @@ def cleared(sh, r=0.0, g=0.0):
     return sh.cut(Part.makeCylinder(ACC_R + r, ACC_D, V(XC, YC + LEN / 2 + g, ZC), V(0, 1, 0))).cut(Part.makeCylinder(ACC_R + r, ACC_D, V(XC, YC - LEN / 2 - g - ACC_D, ZC), V(0, 1, 0)))
 cylOD0 = Part.makeCylinder(R_OUT, LEN, V(XC, YC - LEN / 2, ZC), V(0, 1, 0))
 knee = cleared(knee_h).cut(cylOD0).removeSplitter()                         # cut out around the cylinder, then clearanced
+_sol = sorted(knee.Solids, key=lambda s: -s.Volume)
+if len(_sol) > 1:                                                              # channel: a loose flange fragment beyond the cylinder is offcut, not part of the knee
+    print("knee: dropping %d loose fragment(s), %s mm3" % (len(_sol) - 1, ", ".join("%.0f" % s.Volume for s in _sol[1:]))); knee = _sol[0]
 kneeL = knee.mirror(V(0, 0, 0), V(1, 0, 0))
 cyl = [Part.makeCylinder(R_OUT, LEN, V(s * XC, YC - LEN / 2, ZC), V(0, 1, 0)) for s in (+1, -1)]
 body = centre.fuse([knee, kneeL] + cyl).removeSplitter()
@@ -89,7 +96,7 @@ final = body.cut(Part.makeCylinder(5.45, B + 10, V(0, YH, -B - 5))).removeSplitt
 for sg in (+1, -1):                                              # bush bore through each end cylinder, front to rear
     final = final.cut(Part.makeCylinder(BUSH_BORE / 2, LEN + 40, V(sg * XC, YC - LEN / 2 - 20, ZC), V(0, 1, 0)))
 final = final.removeSplitter()
-print("solids", len(final.Solids), "valid", final.isValid(), "faces", len(final.Faces), "steel %.2f kg" % (final.Volume * 7.85e-6))
+print("solids", len(final.Solids), "valid", final.isValid(), "faces", len(final.Faces), "%s %.2f kg" % ("steel" if PROFILE == "box" else "aluminium", final.Volume * (7.85e-6 if PROFILE == "box" else 2.70e-6)))
 
 # ---- cut list (lengths along each outer corner edge; mitre planes are compound: top-face and side-face angles off square)
 def s_at(t, ey, ez, u, v): return -(u * np.dot(ey, n) + v * np.dot(ez, n)) / np.dot(t, n)

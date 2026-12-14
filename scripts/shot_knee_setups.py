@@ -2,7 +2,7 @@
 #   /Applications/FreeCAD.app/Contents/MacOS/FreeCAD scripts/shot_knee_setups.py
 import FreeCAD as App, FreeCADGui as Gui, os
 HERE = os.path.dirname(os.path.abspath(__file__)); CAM = os.path.join(HERE, "..", "cam"); OUT = os.path.join(CAM, "images", "")
-for s in (1, 2, 3, 4):
+for s in (1, 2, 3):
     d = App.openDocument(os.path.join(CAM, "knee_R_flat%d.FCStd" % s)); Gui.ActiveDocument = Gui.getDocument(d.Name)
     for o in d.Objects:
         vo = getattr(o, "ViewObject", None)

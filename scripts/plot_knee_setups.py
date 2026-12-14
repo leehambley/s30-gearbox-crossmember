@@ -15,14 +15,14 @@ def read(fn):
         x, y, z = nx, ny, nz
     return segs, rapid
 for side in ("R", "L"):
-    fig, axs = plt.subplots(4, 1, figsize=(11, 12))
+    fig, axs = plt.subplots(3, 1, figsize=(11, 9.5))
     for k, ax in enumerate(axs, 1):
         segs, rapid = read(os.path.join(CAM, "knee_%s_flat%d.ngc" % (side, k)))
-        xs = [p[0] for s in segs for p in s[:2]]; L = 76.3
+        xs = [p[0] for s in segs for p in s[:2]]; L = 78.4
         ax.add_patch(FancyBboxPatch((-L, -20), L, 40, boxstyle="round,pad=0,rounding_size=1", fc="#dfe3ea", ec="k", lw=1.2))
         ax.plot([-L + 0, -L], [-20, 20], "k", lw=1.2)
         for (a, b) in rapid: ax.plot([a[0], b[0]], [a[1], b[1]], color="#d33", lw=0.5, alpha=0.35)
         for (a, b, z) in segs: ax.plot([a[0], b[0]], [a[1], b[1]], color="#0a8a2a", lw=0.9)
         ax.set_aspect("equal"); ax.set_xlim(-L - 12, 12); ax.set_ylim(-26, 26); ax.grid(alpha=0.2)
-        ax.set_title("%s knee, setup %d (tube rolled %d deg). X0 = square end face, Y0 = centreline, Z0 = top. Green: cutting, red: rapids" % (side, k, 90 * (k - 1)), fontsize=8, loc="left")
+        ax.set_title("%s knee, setup %d (%s). X0 = square end face, Y0 = centreline, Z0 = top. Green: cutting, red: rapids" % (side, k, ("web up", "flange up, +Y side", "flange up, -Y side")[k - 1]), fontsize=8, loc="left")
     fig.tight_layout(); fig.savefig(os.path.join(IMG, "flat_%s_plan.png" % side), dpi=110); plt.close(fig)
