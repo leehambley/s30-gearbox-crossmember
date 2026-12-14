@@ -1,4 +1,5 @@
-# 3D-printable welding/tack fixture for the box bracket: 3 sections (left/centre/right) joined by 4 mm pins in 4.2 mm sockets.
+# 3D-printable welding/tack fixture: two free-standing end towers (left/right, each holds one end cylinder + knee + the end of the seat tube; the seat tube floats between them) and an optional
+# 100 mm spacer plate (centre) that dowels between the towers to set their spacing (4 mm pins in 4.2 mm sockets).
 # Run after build_box_bracket.py:  freecadcmd scripts/build_fixture.py     env: BORE=34.1 (poly bush bore, CHANGE if remeasured) CLR=0.4
 import FreeCAD as App, Part, os, sys, math, struct
 from FreeCAD import Vector as V
@@ -43,7 +44,7 @@ def build(name, xa, xb):
         for dz in range(0, 100, 3):                                                          # ...and are swept upwards so no fixture material is left floating above a part (no overhangs)
             cc = c.copy(); cc.translate(V(0, 0, dz)); body = body.cut(cc)
     if xa <= 0 <= xb:                                                                       # seat-hole locating boss + pin
-        body = body.fuse(Part.makeCylinder(11, -40 - ZB, V(0, YH, ZB)))
+        if env("CENTRE_BOSS", "0") == "1": body = body.fuse(Part.makeCylinder(11, -40 - ZB, V(0, YH, ZB)))      # optional support boss under the seat tube; off by default: the seat tube floats between the two end towers
         if os.environ.get("HOLE_BOTH", "0") == "1" or os.environ.get("PROFILE", "channel") == "box": body = body.fuse(Part.makeCylinder((HOLE - 0.5) / 2, 6 - ZB, V(0, YH, ZB)))      # locating pin only where the hole goes through both faces (open channel: no bottom hole, the cradles locate)
     for xd, d in ((xa, 1), (xb, -1)):                                                       # horizontal 5.2 mm dowel sockets in the joint faces
         if (name == "left" and d == 1) or (name == "right" and d == -1): continue

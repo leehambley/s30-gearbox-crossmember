@@ -158,24 +158,24 @@ Applying the vertical cuts of all three setups to the stock and comparing with t
 
 ![Fixture with the bracket in place](render/fixture_with_bracket.png)
 
-Holds the tubes and cylinders in position for tacking. The bracket sits seat-face up. Built from the same geometry as the bracket (rebuilt together; run `build_fixture.py` after `build_box_bracket.py`).
+Two free-standing **end towers**: each holds one end cylinder, the knee and the end of the seat tube; the rest of the seat tube **floats in free air** between them. The bracket sits seat-face up. The 100 mm spacer plate is optional: dowel it between the towers to set their spacing, or just set the towers 100.0 mm apart (inner face to inner face) by any other gauge. Built from the same geometry as the bracket (rebuilt together; run `build_fixture.py` after `build_box_bracket.py`).
 
 | | |
 |---|---|
-| Files | `fixture_left.stl`, `fixture_centre.stl`, `fixture_right.stl` (+ `.step`, `fixture.FCStd`) |
-| Sections | 3: left (x -152..-50), centre (-50..50), right (50..152); left and right are mirror images |
-| Size per section | left/right **102 x 114 x 81 mm**, centre **100 x 114 x 16 mm** (X x Y x Z) |
-| Assembled | about 304 x 114 x 81 mm |
-| Minimum printer | **110 x 120 mm bed, 85 mm Z height**; fits a 220 x 220 x 250 machine with plenty of room |
-| Material volume | left/right 233 cm³ each, centre 93 cm³ (559 cm³ total). Solid, no internal voids; at 15-20 % infill roughly 150-200 g of PLA (not re-measured on this branch) |
+| Files | `fixture_left.stl`, `fixture_right.stl` (towers), `fixture_centre.stl` (optional spacer) (+ `.step`, `fixture.FCStd`) |
+| Parts | 2 towers: left (x -152..-50), right (50..152), mirror images; each stands on its own. Optional spacer plate (-50..50) |
+| Size per section | left/right **102 x 114 x 81 mm**, spacer **100 x 114 x 8 mm** (X x Y x Z) |
+| Assembled | about 304 x 114 x 81 mm; each tower fits a 256 x 256 bed alone, both towers fit side by side (204 x 114) |
+| Minimum printer | **110 x 120 mm bed, 85 mm Z height**; two towers fit a 256 x 256 bed together |
+| Material volume | left/right 233 cm³ each, spacer 90 cm³ (556 cm³ total). Solid, no internal voids; at 15-20 % infill roughly 150-200 g of PLA (not re-measured on this branch) |
 | Orientation | Print as modelled: flat 8 mm base on the bed, no rotation |
 | Supports | **None.** Cylinders sit in printed half-round saddles (no bore stubs), and the cradles are swept upwards so nothing floats above a part. Checked layer by layer on this branch: the only overhang is the 3 mm stair-step treads under the knee tubes (about 3 mm² per layer, 16 layers), nothing else |
 | Cradles | Cut from the real tube and cylinder shapes grown by **0.4 mm** (`CLR`) so the parts drop in without force |
 | Cylinders | Located axially by two 10 mm uprights 42.6 mm apart and radially by the saddle; the bush bore is not used (so `BORE` no longer matters) |
-| Seat hole | Ø22 boss under the seat tube (no pin: the bottom flange has no hole, the conforming cradles locate the tube) |
+| Seat tube | Not supported in the middle (`CENTRE_BOSS=1` adds a Ø22 boss under it). Each tower cradles the tube end (x 55..70) and the knee (x 96..106), so the tube is located by the two towers and the mitre joints |
 | Joints | Horizontal Ø4.2 x 14 mm sockets, two per joint face (y = -40 and +15, 4 mm above the bed). Use four 4 mm pins about 26 mm long (cut-off 4 mm rod or bolts) |
 
-Known issue: the fixture overlaps the bracket by about 28 mm³ in total at the mitre faces (a sliver of a few tenths of a mm). Ignore it or scrape it; it does not affect fit.
+Known issue: the fixture overlaps the bracket by about 5 mm³ in total at the mitre faces (a sliver of a few tenths of a mm). Ignore it or scrape it; it does not affect fit.
 
 ## Rebuild
 
