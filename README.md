@@ -1,6 +1,6 @@
 # S30 gearbox crossmember (Nissan FS5W71B / FS5W71C 5-speed)
 
-A home-buildable replacement gearbox crossmember for a **Datsun 240Z/260Z/280Z (S30) chassis**, for fitting the common **Nissan FS5W71B / FS5W71C 5-speed** (the S13-era 240SX / 200SX family box) in place of the original. **This branch (`alu-channel`) is the aluminium variant:** 40×40×3 mm aluminium C-channel with sharp corners (web on top as the isolator seat, open side down) and two end cylinders made from 35 × 3 mm round tube. Cut, mitre, weld, drill. `main` is the steel box-tube design.
+A home-buildable replacement gearbox crossmember for a **Datsun 240Z/260Z/280Z (S30) chassis**, for fitting the common **Nissan FS5W71B / FS5W71C 5-speed** (the S13-era 240SX / 200SX family box) in place of the original. **This branch (`alu-channel`) is the aluminium variant:** 40×40×3 mm aluminium C-channel with sharp corners (web on top as the isolator seat, open side down) and two end cylinders made from 35 × 3 mm round tube. Cut, mitre, weld, drill. The steel box-tube design is on [`main`](https://github.com/leehambley/s30-gearbox-crossmember/tree/main).
 
 > The renders below (`render/`) still show the steel box-tube design and have not been regenerated for this branch.
 
@@ -43,12 +43,11 @@ Sizes from `parts/parts_list.txt` and `cut_list.txt`. Stock and prices not check
 | Item | Size to buy | Needed |
 |---|---|---|
 | Aluminium C-channel (U-Profil), a weldable alloy (6060 / 6063) | **40 × 40 × 3 mm**, sharp corners, 1 m length | 214 mm seat tube plus 2 knee tubes at about 79 mm each (78.4 mm stock): about 375 mm plus saw kerf. One metre leaves about 600 mm for test cuts and a practice piece. |
-| Aluminium or steel round tube | **Ø35 × 3 mm**, about 100 mm piece | 2 end cylinders, each 42 mm long, bore Ø29 as supplied. Cut 2 × 46 mm (92 mm plus kerf), face to 42. |
+| Aluminium round tube | **Ø35 × 3 mm**, about 100 mm piece | 2 end cylinders, each 42 mm long, bore Ø29 as supplied. Cut 2 × 46 mm (92 mm plus kerf), face to 42. |
 | Round rod | **Ø4 mm**, 0.5 m | 4 welding-fixture pins, about 26 mm each |
 | Filler | TIG or MIG filler for your alloy (e.g. 4043 / 5356) | Seat tube to knee tubes, knee tubes to end cylinders |
 
 - **Section:** the model is a 40 × 40 mm channel with 3 mm web and 3 mm flanges and **no corner radius** (so the inner cavity is 34 wide × 37 deep). Check your extrusion; an inner corner radius is ignored by the model and would foul the CAM plug.
-- **Weld:** if the round tube is steel and the channel is aluminium you cannot weld them; use the same material for both, or a mechanical joint for the cylinders.
 - The two steel plates the cylinders sit between are not in this list (assumed to be the car's existing mount hardware).
 
 ## Files
