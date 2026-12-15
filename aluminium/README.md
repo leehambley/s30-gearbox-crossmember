@@ -73,6 +73,7 @@ Sizes from `parts/parts_list.txt` and `cut_list.txt`. Stock and prices not check
 | Path | What |
 |---|---|
 | `box_bracket.step` / `.stl` / `.FCStd` | Assembled bracket. The `.FCStd` also holds each part twice: `Assy_*` (assembled) and `CAM_*` (laid flat for machining), plus `PolyBush_*`/`Sleeve_*` render stand-ins |
+| `final/knee_R_assembled.step`, `knee_L_assembled.step` | The finished knee (one solid, 16,295 mm³) in its position in the assembled bracket; `final/knee_*_flat_cam.step` is the same knee laid flat in the machining orientation (copies of `parts/knee_tube_*.step`) |
 | `parts/*.step`, `parts/parts_list.txt` | One solid per part for stock cutting and CAM: `seat_tube`, `knee_tube_R/L`, `bush_cylinder_R/L`. Min corner at origin; stock sizes listed (+2 mm/side) |
 | `parts/splice_*.step` | Internal splice blocks (2 per joint) |
 | `cut_list.txt` | Seat-tube mitre angles and edge lengths. The knee-tube lines are the mitred prism lengths *before* the cylinder cutout and clearance, so treat them as stock lengths |
