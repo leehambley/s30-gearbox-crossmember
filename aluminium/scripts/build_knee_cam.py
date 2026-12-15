@@ -109,8 +109,11 @@ for side, mirror in (("R", False), ("L", True)):
         tc.Tool.Diameter = "%g mm" % TOOL_D; tc.Tool.Flutes = 3
         tc.SpindleSpeed = 3000; tc.HorizFeed = "500 mm/min"; tc.VertFeed = "120 mm/min"; tc.HorizRapid = "3000 mm/min"; tc.VertRapid = "1500 mm/min"
         import Path.Main.Stock as PS
-        bb0 = blank.BoundBox; old = job.Stock
-        job.Stock = PS.CreateBox(job, extent=V(bb0.XLength, bb0.YLength, bb0.ZLength), placement=App.Placement(V(bb0.XMin, bb0.YMin, bb0.ZMin), App.Rotation()))
+        old = job.Stock
+        st = doc.addObject("Part::Feature", "Stock_C40x40x3_%s_S%d" % (side, k)); st.Shape = blank.copy(); st.Label = "Stock: 40x40x3 C-channel, %.1f mm" % blank.BoundBox.XLength   # the real channel section, not its bounding box
+        job.Stock = st
+        try: st.ViewObject.Transparency = 60
+        except Exception: pass
         try: doc.removeObject(old.Name)
         except Exception: pass
         stock = job.Stock
