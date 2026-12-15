@@ -1,6 +1,6 @@
 (Exported by FreeCAD)
 (Post Processor: linuxcnc_post)
-(Output Time:2026-12-15 09:52:13.412138)
+(Output Time:2026-12-15 09:59:32.824769)
 (begin preamble)
 G17 G54 G40 G49 G80 G90
 G21
@@ -57,6 +57,11 @@ G0 Z5.000
 (machine units: mm/min)
 (Pocket_L_S3_2) 
 G0 Z5.000 
+(finish operation: Pocket_L_S3_2)
+(begin operation: Pocket_L_S3_3)
+(machine units: mm/min)
+(Pocket_L_S3_3) 
+G0 Z5.000 
 G0 
 G0 X-6.000 Y-14.000 
 G0 X-6.000 Y-14.000 Z3.000 
@@ -108,11 +113,6 @@ G2 X-27.747 Y-18.208 Z-3.500 I-3.334 J3.726 F500.000
 G1 X-35.180 Y-12.657 Z-3.500 F500.000 
 G3 X-37.632 Y-20.500 Z-3.500 I114.571 J-40.134 F500.000 
 G0 Z5.000 
-G0 Z5.000 
-(finish operation: Pocket_L_S3_2)
-(begin operation: Pocket_L_S3_3)
-(machine units: mm/min)
-(Pocket_L_S3_3) 
 G0 Z5.000 
 (finish operation: Pocket_L_S3_3)
 (begin postamble)

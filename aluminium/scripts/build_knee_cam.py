@@ -41,6 +41,18 @@ def stl(sh, path):
 # blank: square-cut tube from E back past the furthest point of the mitred end
 xs = [np.dot(b, np.array([v.X, v.Y, v.Z]) - E) for v in knee_h.Vertexes]; Lstock = -min(xs) + STOCK_EXTRA
 blank_g = prism(np.array(E) - b * Lstock, np.array(E), ey_b, ez_b)
+STOCK_R = float(env("STOCK_R", 0.5))                                                    # real extrusion radius on the four web/flange corners (inside and outside); the knee model itself keeps sharp corners
+if STOCK_R > 0:
+    fe = []
+    for e_ in blank_g.Edges:
+        if e_.Curve.__class__.__name__ != "Line": continue
+        d_ = e_.Vertexes[1].Point - e_.Vertexes[0].Point
+        if abs(abs(np.dot(np.array([d_.x, d_.y, d_.z]) / d_.Length, b)) - 1) > 1e-6: continue
+        pv = np.array([e_.Vertexes[0].Point.x, e_.Vertexes[0].Point.y, e_.Vertexes[0].Point.z]) - E
+        u_, v_ = np.dot(pv, ey_b), np.dot(pv, ez_b)
+        if abs(u_ - hb) < 1e-3 or abs(u_ - (hb - Tw)) < 1e-3: fe.append(e_)               # outer web corners (u=hb) and inner web corners (u=hb-Tw)
+    print("stock corner edges filleted:", len(fe), "R", STOCK_R)
+    blank_g = blank_g.makeFillet(STOCK_R, fe)
 print("blank: %.1f mm long (mitre end +%.1f), final knee volume %.0f mm3, blank %.0f mm3" % (Lstock, STOCK_EXTRA, knee_ref.Volume, blank_g.Volume))
 SL0, SL1 = -1.7, -1.3                                                                  # thin slab used to take the 2D section of the wall
 slab = Part.makeBox(600, 600, SL1 - SL0, V(-400, -300, SL0))
