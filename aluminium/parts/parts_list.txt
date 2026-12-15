@@ -1,8 +1,8 @@
 part, qty, bounding box in CAM orientation X x Y x Z (mm), suggested stock (+2 mm per side), volume mm3
 seat_tube, 1, 218.3 x 40.0 x 40.0, 222 x 44 x 44, 57503
-knee_tube_R, 1, 96.3 x 50.2 x 50.4, 100 x 54 x 54, 16645
+knee_tube_R, 1, 96.3 x 52.5 x 51.7, 100 x 56 x 56, 16295
 bush_cylinder_R, 1, 35.0 x 35.0 x 42.0, 39 x 39 x 46, 12667
-knee_tube_L, 1, 96.3 x 50.2 x 50.4, 100 x 54 x 54, 16645
+knee_tube_L, 1, 96.3 x 52.5 x 51.7, 100 x 56 x 56, 16295
 bush_cylinder_L, 1, 35.0 x 35.0 x 42.0, 39 x 39 x 46, 12667
 splice_seat_R, 1, 62.4 x 36.7 x 33.8 (assembled position), bar to mill from: 40 x 43, 13319
 splice_knee_R, 1, 45.8 x 56.7 x 55.4 (assembled position), bar to mill from: 40 x 43, 13319

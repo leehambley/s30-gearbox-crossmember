@@ -83,11 +83,15 @@ _sol = sorted(knee.Solids, key=lambda s: -s.Volume)
 if len(_sol) > 1:                                                              # channel: a loose flange fragment beyond the cylinder is offcut, not part of the knee
     print("knee: dropping %d loose fragment(s), %s mm3" % (len(_sol) - 1, ", ".join("%.0f" % s.Volume for s in _sol[1:]))); knee = _sol[0]
 # trim everything that sticks out beyond the end cylinder's outer tangent (x > XC + R_OUT): flange wings that hold nothing and could foul the body
-KNEE_XTRIM = float(env("KNEE_XTRIM", XC + R_OUT))
+KNEE_XTRIM = float(env("KNEE_XTRIM", XC + R_OUT - 6.0))
 if PROFILE == "channel" and KNEE_XTRIM < 1e3:
     _v0 = knee.Volume; knee = knee.cut(Part.makeBox(100, 400, 400, V(KNEE_XTRIM, -200, -200))).removeSplitter(); print("knee: trimmed %.0f mm3 beyond x = %.1f" % (_v0 - knee.Volume, KNEE_XTRIM))
+KNEE_ZTOP = float(env("KNEE_ZTOP", 1e3))      # flange tips running tangent to the cylinder top are feathers: trim the knee at this height
+KNEE_ZBOT = float(env("KNEE_ZBOT", 1e3))
+if PROFILE == "channel" and KNEE_ZTOP < 1e3:
+    _v0 = knee.Volume; knee = knee.cut(Part.makeBox(400, 400, 100, V(-200, -200, KNEE_ZTOP))).removeSplitter(); print("knee: trimmed %.0f mm3 above z = %.1f" % (_v0 - knee.Volume, KNEE_ZTOP))
 # drop material that is far from the load path: the convex hull of the mitre face and the cylinder weld faces, grown by KNEE_HULL mm, is kept; flange wings outside it carry nothing
-KNEE_HULL = float(env("KNEE_HULL", 6.0)); HULL_ZMAX = float(env("KNEE_HULL_ZMAX", ZC - R_OUT))      # hull trim only applies below HULL_ZMAX (under the cylinder): above it the same cut thins the neck (+6 mm: end section down to ~40-140 mm2)
+KNEE_HULL = float(env("KNEE_HULL", 6.0)); HULL_ZMAX = float(env("KNEE_HULL_ZMAX", -100.0))      # default off: with the raised knee end it only removed ~100 mm3 and left a saw-tooth outline; set ZC - R_OUT to bring it back      # hull trim only applies below HULL_ZMAX (under the cylinder): above it the same cut thins the neck (+6 mm: end section down to ~40-140 mm2)
 if PROFILE == "channel" and KNEE_HULL > 0:
     from scipy.spatial import ConvexHull
     hp = []
@@ -129,6 +133,39 @@ def clip_tips(sh):
 if PROFILE == "channel" and TIP_CUT > 0:
     for _pass in range(int(env("TIP_PASSES", 1))): knee = clip_tips(knee)
 _sol = sorted(knee.Solids, key=lambda s: -s.Volume); knee = _sol[0]
+# second tip pass, on the knee as it is left once the end cylinder is taken out of it: the spikes at the cylinder (flange tips running tangent to it, and the corners the x-trim makes) only exist there.
+# Each tip is removed with a thin cutter in the plane of its own flange (a strip across the tip, +-4 mm through the plate), so nothing behind it is carved (the old box cutter left triangular notches).
+TIP2_ANG, TIP2_MIN = float(env("TIP2_ANG", 27.0)), float(env("TIP2_MIN", 3.0))
+def clip_tips_cyl(sh):
+    probe = sh.cut(Part.makeCylinder(R_OUT, LEN, V(XC, YC - LEN / 2, ZC), V(0, 1, 0)))
+    done = []
+    for f in probe.Faces:
+        if f.Surface.__class__.__name__ != "Plane": continue
+        nf = f.normalAt(0, 0); nf = nf / nf.Length
+        for w in f.Wires:
+            es = w.OrderedEdges
+            for i, e in enumerate(es):
+                e2 = es[(i + 1) % len(es)]; v1 = [v.Point for v in e.Vertexes]; v2 = [v.Point for v in e2.Vertexes]
+                sh_ = [q for q in v1 if any((q - r_).Length < 1e-6 for r_ in v2)]
+                if not sh_: continue
+                q = sh_[0]
+                if q.x < XC - 30 or q.x > XC + 30 or abs(q.z - ZC) > 70 or q.y < -60: continue          # near the cylinder end only
+                def away(ed):
+                    st = (ed.Vertexes[0].Point - q).Length < 1e-6
+                    u = ed.tangentAt(ed.getParameterByLength(0.0 if st else ed.Length)); return u if st else -u
+                a1, a2 = away(e), away(e2); ang = math.degrees(math.acos(max(-1, min(1, a1.dot(a2)))))
+                if not (0.5 < ang < TIP2_ANG) or any((q - r_[0]).Length < 0.5 for r_ in done): continue
+                if min(e.Length, e2.Length) < 3.0 or max(e.Length, e2.Length) > 30.0: continue          # only small spikes: a 1 mm stub is a face sliver, a long edge is a real flange corner
+                bis = (a1 + a2); bis = bis / bis.Length; perp = nf.cross(bis); perp = perp / perp.Length
+                dd = min(float(env("TIP_MAX", 8.0)), max(TIP2_MIN, 1.25 / math.tan(math.radians(ang) / 2))); wd = dd * math.tan(math.radians(ang) / 2) + 0.3
+                P = [q - bis * 1.0 - perp * (wd + 1.0), q - bis * 1.0 + perp * (wd + 1.0), q + bis * dd + perp * wd, q + bis * dd - perp * wd]
+                cut = Part.Face(Part.makePolygon(P + [P[0]])).extrude(nf * 8.0)
+                cut.translate(nf * -4.0)
+                done.append((q, ang)); sh = sh.cut(cut)
+                print("knee: cylinder tip %.1f deg at (%.1f, %.1f, %.1f) clipped %.1f mm" % (ang, q.x, q.y, q.z, dd))
+    return sh.removeSplitter() if done else sh
+if PROFILE == "channel" and env("TIP2", "1") == "1":
+    knee = clip_tips_cyl(knee); _sol = sorted(knee.Solids, key=lambda s: -s.Volume); knee = _sol[0]
 kneeL = knee.mirror(V(0, 0, 0), V(1, 0, 0))
 cyl = [Part.makeCylinder(R_OUT, LEN, V(s * XC, YC - LEN / 2, ZC), V(0, 1, 0)) for s in (+1, -1)]
 body = centre.fuse([knee, kneeL] + cyl).removeSplitter()

@@ -48,10 +48,10 @@ Sources: [Classic Z Car Club: 240SX FS5W71C into 280Z](https://www.classiczcars.
 ![problem areas](render/problem_areas.png)
 
 - The neck between the mitre and the end cylinder, where the R17.5 cut-out and the R34 relief meet, drops to about 150–180 mm² (about half of the 342 mm² full channel section). That is the weakest load path. Widening the R34 relief (`ACC_R`) did not change it, since the R17.5 cut-out sets it.
-- Anything of the knee beyond the end cylinder's outer tangent (x > 142 mm, a 324 mm³ wing up to 9 mm proud, holding nothing) is trimmed flat, so no flange sticks out past the cylinder towards the body (`KNEE_XTRIM`; purple line on the templates).
+- Anything of the knee beyond x = 136 mm (6 mm short of the end cylinder's outer tangent, where the flanges only ran out to feather edges against the cylinder, about 1,180 mm³) is trimmed flat, so no flange sticks out past the cylinder towards the body (`KNEE_XTRIM`; purple line on the templates).
 - **Knee-to-cylinder contact:** the knee end is raised so its underside sits at the cylinder's bottom tangent (`CLEAR_Z=3.5`, was -3.6 from the original's skirt floor). That lets the bottom flange reach the cylinder: weld contact is now about 500 mm² with 234 mm of weld edge (was 247 mm² / 141 mm, mostly on the seat-flange side). The knee end is then 56.8° off the seat tube (44.1° plan, 40.2° rise) and the end's top edge sits 1.3 mm below the cylinder top. Use `CLEAR_Z=-3.6` for the old shape.
-- Material far from the load path (outside the convex hull of the mitre face and the cylinder weld faces, +6 mm, below the cylinder's lower tangent) is cut away: now only about 600 mm³ (4 % of the knee), since the raised end puts the bottom flange on the load path. The section next to the cylinder stays at 130-190 mm². `KNEE_HULL` (6 mm; 0 = off), `KNEE_HULL_ZMAX`. The wrap templates do not show this cut or the tip clip (they show the mitre, R17.5, R34 and x-trim lines only): mark it from the 3D model if you cut by hand.
-- Only true feather tips (below 12°; none remain with the raised end) are clipped, 6–20 mm in (`TIP_ANG`, `TIP_CUT`, `TIP_MAX`, `TIP_PASSES`; `TIP_CUT=0` disables). Clipping milder corners left triangular notches, so the 22–27° corners near the cylinder remain: dress them by hand.
+- The convex-hull load-path trim is off by default (`KNEE_HULL_ZMAX`; with the raised knee end it only removed about 100 mm³ and left a saw-tooth outline).
+- Spikes: true feather tips (below 12°) are clipped 6–20 mm in (`TIP_ANG`, `TIP_CUT`, `TIP_MAX`, `TIP_PASSES`; `TIP_CUT=0` disables). A second pass (`TIP2`, `TIP2_ANG`) clips the small spikes that only exist where the end cylinder is taken out of the knee (flange tips tangent to the cylinder, below 27°, short edges only) with a thin cutter in the plane of the flange, so nothing behind them is carved away. No corner below 28° is left in the final model (`render/problem_areas.png`).
 - The mitre tip tapers to a feather edge over about 12 mm; the splice backs that up.
 
 ## Materials and shopping list
@@ -134,7 +134,7 @@ Left knee (the right knee mirrored in Y):
 
 ### Fit to the reference knee
 
-Applying the vertical cuts of all three setups to the stock and comparing with the reference knee from `box_bracket.step`: material left over 265 mm³, over-cut 367 mm³ (both knees), out of 13,019 mm³ removed (about 2 %). The error is the usual one of cutting an inclined surface with a vertical wall: across the 3 mm wall the bevel mismatch is about 3 mm x tan(angle between the cut surface and the cutter axis), about 1 mm at the mitre (19° off vertical) and up to about 2 mm on the end-cylinder cut-out on the flange faces. The weld and filler take that up.
+Applying the vertical cuts of all three setups to the stock and comparing with the reference knee from `box_bracket.step`: material left over 246 mm³, over-cut 302 mm³ (both knees), out of 13,370 mm³ removed (about 2 %). The error is the usual one of cutting an inclined surface with a vertical wall: across the 3 mm wall the bevel mismatch is about 3 mm x tan(angle between the cut surface and the cutter axis), about 1 mm at the mitre (19° off vertical) and up to about 2 mm on the end-cylinder cut-out on the flange faces. The weld and filler take that up.
 
 ### Holding it
 
