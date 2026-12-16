@@ -12,7 +12,7 @@ B = float(env("BOX", 40)); T = float(env("WALL", 3)); SHIFT = float(env("HOLE_SH
 XS = float(env("STRAIGHT", 170)) / 2
 PROFILE = env("PROFILE", "channel"); TUBE_OD = float(env("TUBE_OD", 35.0))
 BUSH_BORE = float(env("BUSH_BORE", 29.0)); SLEEVE_ID = 12.65; SLEEVE_OD = float(env("SLEEVE_OD", 16.0))   # poly bush bore (owner); sleeve ID owner, sleeve OD assumed
-XC, YC, ZC, R_OUT, LEN = 124.5, 1.2, float(env("ZC", 21.0)), TUBE_OD / 2, 42.0      # solid end cylinders, axis // Y
+XC, YC, ZC, R_OUT, LEN = 124.5, 1.2, float(env("ZC", 21.0)), TUBE_OD / 2, float(env("CYL_LEN", 41.0))      # solid end cylinders (41.0: the knee end is 40.6 wide across the cylinder faces, so about 0.2 mm each side is all that is left; was 42), axis // Y
 YH = YC + SHIFT * DIR[1]; hb = B / 2        # hole is SHIFT mm rearwards of the cylinder mid-plane (y = YC)
 YS = YH - float(env("SEAT_BACK", 5.0)) * (-DIR[1])      # seat-tube centreline: pushed SEAT_BACK mm further to the rear than the bolt hole (y = YH), so the front (web) corner sits well inside the isolator pocket and the free rear edge can be relieved
 
@@ -219,9 +219,11 @@ print("KNEE tube x2 (one end mitred, other end square to the cylinder): mitre cu
 for nm, u, v in corners: print("   %-26s length %.1f" % (nm, Lb - s_at(b, ey_b, ez_b, u, v)))
 
 doc = App.newDocument("BoxBracket"); o = doc.addObject("Part::Feature", "Bracket_box%d" % B); o.Shape = final; doc.recompute()
-for sg, nm in ((+1, "R"), (-1, "L")):                           # poly bush + sleeve stand-ins (rendering only)
-    bush = Part.makeCylinder(BUSH_BORE / 2, LEN, V(sg * XC, YC - LEN / 2, ZC), V(0, 1, 0)).cut(Part.makeCylinder(SLEEVE_OD / 2, LEN + 2, V(sg * XC, YC - LEN / 2 - 1, ZC), V(0, 1, 0)))
-    slv = Part.makeCylinder(SLEEVE_OD / 2, LEN + 4, V(sg * XC, YC - LEN / 2 - 2, ZC), V(0, 1, 0)).cut(Part.makeCylinder(SLEEVE_ID / 2, LEN + 6, V(sg * XC, YC - LEN / 2 - 3, ZC), V(0, 1, 0)))
+import sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)))); import tpu_bush
+tb, TH, TS = tpu_bush.half(LEN, BUSH_BORE, SLEEVE_OD); SLEEVE_LEN = tpu_bush.SLEEVE_L
+for sg, nm in ((+1, "R"), (-1, "L")):                           # TPU bush halves + steel sleeve stand-ins (rendering only)
+    bush = Part.makeCompound([tpu_bush.place(tb, TH, LEN, sg, YC, XC, ZC, False), tpu_bush.place(tb, TH, LEN, sg, YC, XC, ZC, True)])
+    slv = Part.makeCylinder(SLEEVE_OD / 2, SLEEVE_LEN, V(sg * XC, YC - SLEEVE_LEN / 2, ZC), V(0, 1, 0)).cut(Part.makeCylinder(SLEEVE_ID / 2, SLEEVE_LEN + 2, V(sg * XC, YC - SLEEVE_LEN / 2 - 1, ZC), V(0, 1, 0)))
     doc.addObject("Part::Feature", "PolyBush_" + nm).Shape = bush; doc.addObject("Part::Feature", "Sleeve_" + nm).Shape = slv
     if nm == "R": bushes = [bush, slv]
     else: bushes += [bush, slv]

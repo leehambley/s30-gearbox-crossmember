@@ -4,7 +4,7 @@ A home-buildable replacement gearbox crossmember for a **Datsun 240Z/260Z/280Z (
 
 ![flyaround](render/flyaround.gif)
 
-*Rendered with Blender (Cycles). The orange pulse is the poly-bush stand-in; it is not part of the aluminium.* MP4: [`render/flyaround.mp4`](render/flyaround.mp4).
+*Rendered with Blender (Cycles). The orange pulse is the TPU-bush stand-in; it is not part of the aluminium.* MP4: [`render/flyaround.mp4`](render/flyaround.mp4).
 
 ![profile views](render/profile_views.png)
 ![overview](render/box_bracket_overview.png)
@@ -30,7 +30,7 @@ Sources: [Classic Z Car Club: 240SX FS5W71C into 280Z](https://www.classiczcars.
 - **Central hole:** Ø10.9 through the **top (seat) flange only**, exactly **35.0 mm rearward** of the cylinder mid-plane. No hole in the bottom flange: the nut and bolt are placed through the open rear (`HOLE_BOTH=1` restores a through hole).
 - **Isolator seat (60 mm wide mating part):** the isolator's pocket, taken from the scan, is 43.2 mm wide with a crowned roof that drops 1.1 / 1.7 / 3.3 / 4.5 mm at 14 / 17 / 19 / 20 mm from its centre, so a sharp 40 mm flange would sit 4.5 mm proud at its edges. Fix: the whole seat tube is pushed **5 mm to the rear** of the bolt hole (`SEAT_BACK`), so the web-side (front) corner sits 15 mm from the hole where the roof has dropped only 1.4 mm, and the free rear edge is **relieved**: over |x| < 75 mm the top flange behind 17 mm from the hole is cut away and the front corner is chamfered along the roof curve (`REL_L`, `REL_REAR`; `RELIEF=0` turns it off). The flange left under the isolator spans −17..+15 mm about the hole, with at least 1.4 mm of clearance to the pocket roof everywhere (`render/isolator_fit.png`). The bolt hole stays where it was. The isolator body must be at most 43.2 mm wide where it passes over the seat and the 60 mm overall width overhangs the tube.
 - **Knee tubes ×2:** same channel, mitred to the seat tube (~59° turn: ~48° in plan, ~39° rise), cut out around the end cylinder, then relieved with an R34 × 70 mm round clearance coaxial with each bore, outside both cylinder faces (for the plates / bolt / tool access).
-- **End cylinders ×2:** Ø35 × 3 mm round tube, 42 mm long, at x = ±124.5, **bore Ø29**. The poly bushes (originally Ø34.1) are turned down to fit (owner; sleeve ID Ø12.65). Sit between two steel plates perpendicular to the tunnel.
+- **End cylinders ×2:** Ø35 × 3 mm round tube, **41 mm long** (env `CYL_LEN`; was 42; the knee end is 40.6 mm wide across the cylinder faces, so about 0.2 mm each side is all that is left), at x = ±124.5, **bore Ø29**. Bushing: 2 **TPU mushroom bushes** per end (see [TPU bushes](#tpu-bushes-printed)) around the original steel sleeve. Sit between two steel plates perpendicular to the tunnel.
 - **No drain slot:** the channel is open to the rear.
 - **Symmetric** left/right by construction (the scan was not: ~1–3 mm side to side).
 - One valid solid when assembled; ≈0.31 kg of aluminium (plus 0.14 kg of splice blocks).
@@ -49,7 +49,7 @@ Sources: [Classic Z Car Club: 240SX FS5W71C into 280Z](https://www.classiczcars.
 
 - The neck between the mitre and the end cylinder, where the R17.5 cut-out and the R34 relief meet, drops to about 150–180 mm² (about half of the 342 mm² full channel section). That is the weakest load path. Widening the R34 relief (`ACC_R`) did not change it, since the R17.5 cut-out sets it.
 - Anything of the knee beyond x = 136 mm (6 mm short of the end cylinder's outer tangent, where the flanges only ran out to feather edges against the cylinder, about 1,180 mm³) is trimmed flat, so no flange sticks out past the cylinder towards the body (`KNEE_XTRIM`; purple line on the templates).
-- **Knee-to-cylinder contact:** the knee end is raised so its underside sits at the cylinder's bottom tangent (`CLEAR_Z=3.5`, was -3.6 from the original's skirt floor). That lets the bottom flange reach the cylinder: weld contact is now about 500 mm² with 234 mm of weld edge (was 247 mm² / 141 mm, mostly on the seat-flange side). The knee end is then 56.8° off the seat tube (44.1° plan, 40.2° rise) and the end's top edge sits 1.3 mm below the cylinder top. Use `CLEAR_Z=-3.6` for the old shape.
+- **Knee-to-cylinder contact:** the knee end is raised so its underside sits at the cylinder's bottom tangent (`CLEAR_Z=3.5`, was -3.6 from the original's skirt floor). That lets the bottom flange reach the cylinder: weld contact is now about 473 mm² with 232 mm of weld edge (was 247 mm² / 141 mm, mostly on the seat-flange side). The knee end is then 56.8° off the seat tube (44.1° plan, 40.2° rise) and the end's top edge sits 1.3 mm below the cylinder top. Use `CLEAR_Z=-3.6` for the old shape.
 - The convex-hull load-path trim is off by default (`KNEE_HULL_ZMAX`; with the raised knee end it only removed about 100 mm³ and left a saw-tooth outline).
 - Spikes: true feather tips (below 12°) are clipped 6–20 mm in (`TIP_ANG`, `TIP_CUT`, `TIP_MAX`, `TIP_PASSES`; `TIP_CUT=0` disables). A second pass (`TIP2`, `TIP2_ANG`) clips the small spikes that only exist where the end cylinder is taken out of the knee (flange tips tangent to the cylinder, below 27°, short edges only) with a thin cutter in the plane of the flange, so nothing behind them is carved away. No corner below 28° is left in the final model (`render/problem_areas.png`).
 - The mitre tip tapers to a feather edge over about 12 mm; the splice backs that up.
@@ -61,7 +61,7 @@ Sizes from `parts/parts_list.txt` and `cut_list.txt`. Stock and prices not check
 | Item | Size to buy | Needed |
 |---|---|---|
 | Aluminium C-channel (U-Profil), a weldable alloy (6060 / 6063) | **40 × 40 × 3 mm**, sharp corners, 1 m length | 218 mm seat tube plus 2 knee tubes at about 87 mm each (86.7 mm stock): about 392 mm plus saw kerf. One metre leaves about 600 mm for test cuts and a practice piece. |
-| Aluminium round tube | **Ø35 × 3 mm**, about 100 mm piece | 2 end cylinders, each 42 mm long, bore Ø29 as supplied. Cut 2 × 46 mm (92 mm plus kerf), face to 42. |
+| Aluminium round tube | **Ø35 × 3 mm**, about 100 mm piece | 2 end cylinders, each 41 mm long, bore Ø29 as supplied. Cut 2 × 45 mm (90 mm plus kerf), face to 41. |
 | Round rod | **Ø4 mm**, 0.5 m | 4 welding-fixture pins, about 26 mm each |
 | Filler | TIG or MIG filler for your alloy (e.g. 4043 / 5356) | Seat tube to knee tubes, knee tubes to end cylinders |
 
@@ -73,7 +73,8 @@ Sizes from `parts/parts_list.txt` and `cut_list.txt`. Stock and prices not check
 | Path | What |
 |---|---|
 | `box_bracket.step` / `.stl` / `.FCStd` | Assembled bracket. The `.FCStd` also holds each part twice: `Assy_*` (assembled) and `CAM_*` (laid flat for machining), plus `PolyBush_*`/`Sleeve_*` render stand-ins |
-| `final/knee_R_assembled.step`, `knee_L_assembled.step` | The finished knee (one solid, 16,295 mm³) in its position in the assembled bracket; `final/knee_*_flat_cam.step` is the same knee laid flat in the machining orientation (copies of `parts/knee_tube_*.step`) |
+| `tpu_bush/tpu_bush_half.step` / `.stl` | One TPU mushroom bush half (print 4), see [TPU bushes](#tpu-bushes-printed) |
+| `final/knee_R_assembled.step`, `knee_L_assembled.step` | The finished knee (one solid, 16,234 mm³) in its position in the assembled bracket; `final/knee_*_flat_cam.step` is the same knee laid flat in the machining orientation (copies of `parts/knee_tube_*.step`) |
 | `parts/*.step`, `parts/parts_list.txt` | One solid per part for stock cutting and CAM: `seat_tube`, `knee_tube_R/L`, `bush_cylinder_R/L`. Min corner at origin; stock sizes listed (+2 mm/side) |
 | `parts/splice_*.step` | Internal splice blocks (2 per joint) |
 | `cut_list.txt` | Seat-tube mitre angles and edge lengths. The knee-tube lines are the mitred prism lengths *before* the cylinder cutout and clearance, so treat them as stock lengths |
@@ -135,7 +136,7 @@ Left knee (the right knee mirrored in Y):
 
 ### Fit to the reference knee
 
-Applying the vertical cuts of all three setups to the stock and comparing with the reference knee from `box_bracket.step`: material left over 252 mm³, over-cut 309 mm³ (both knees), out of 13,377 mm³ removed (about 2 %). The error is the usual one of cutting an inclined surface with a vertical wall: across the 3 mm wall the bevel mismatch is about 3 mm x tan(angle between the cut surface and the cutter axis), about 1 mm at the mitre (19° off vertical) and up to about 2 mm on the end-cylinder cut-out on the flange faces. The weld and filler take that up.
+Applying the vertical cuts of all three setups to the stock and comparing with the reference knee from `box_bracket.step`: material left over 252 mm³, over-cut 303 mm³ (both knees), out of 13,437 mm³ removed (about 2 %). The error is the usual one of cutting an inclined surface with a vertical wall: across the 3 mm wall the bevel mismatch is about 3 mm x tan(angle between the cut surface and the cutter axis), about 1 mm at the mitre (19° off vertical) and up to about 2 mm on the end-cylinder cut-out on the flange faces. The weld and filler take that up.
 
 ### Holding it
 
@@ -178,11 +179,26 @@ Two free-standing **end towers**: each holds one end cylinder, the knee and the 
 | Orientation | Print as modelled: flat 8 mm base on the bed, no rotation |
 | Supports | **None.** Cylinders sit in printed half-round saddles (no bore stubs), and the cradles are swept upwards so nothing floats above a part. Checked layer by layer on this variant: the only overhang is the 3 mm stair-step treads under the knee tubes (about 3 mm² per layer, 16 layers), nothing else |
 | Cradles | Cut from the real tube and cylinder shapes grown by **0.4 mm** (`CLR`) so the parts drop in without force |
-| Cylinders | Located axially by two 10 mm uprights 42.6 mm apart and radially by the saddle; the bush bore is not used (so `BORE` no longer matters) |
+| Cylinders | Located axially by two 10 mm uprights 41.6 mm apart and radially by the saddle; the bush bore is not used (so `BORE` no longer matters) |
 | Seat tube | Not supported in the middle (`CENTRE_BOSS=1` adds a Ø22 boss under it). Each tower cradles the tube end (x 55..70) and the knee (x 96..106), so the tube is located by the two towers and the mitre joints |
 | Joints | Horizontal Ø4.2 x 14 mm sockets, two per joint face (y = -40 and +15, 4 mm above the bed). Use four 4 mm pins about 26 mm long (cut-off 4 mm rod or bolts) |
 
-Known issue: the fixture overlaps the bracket by about 13 mm³ in total at the mitre faces (a sliver of a few tenths of a mm). Ignore it or scrape it; it does not affect fit.
+Known issue: the fixture overlaps the bracket by about 31 mm³ in total at the mitre faces (a sliver of a few tenths of a mm). Ignore it or scrape it; it does not affect fit.
+
+## TPU bushes (printed)
+
+![fit](render/box_bracket_overview.png)
+
+The aftermarket poly bushes are not used; only their **steel sleeve** is kept (Ø16 OD; the model of the part in [S30-Chassis-Bushings](https://github.com/leehambley/S30-Chassis-Bushings) (`14-1601-BL`) gives Ø12.9 ID and 58.6 mm long, our earlier measure was Ø12.65 ID; check with calipers). New bushes are printed in TPU as two **mushroom halves** per end cylinder (**4 in total**), one pushed in from each side:
+
+| | Original (aftermarket PU) | TPU half (`tpu_bush/tpu_bush_half.stl`) |
+|---|---|---|
+| Head | Ø38.8 × 7.6, rounded edge | Ø38.8 × **8.8**, R2 rounded edge |
+| Shank | Ø31.5 × about 21 (for the old Ø34.1 bore) | **Ø29.4** × 20.25 (0.4 mm press fit in the Ø29 bore), 1 mm lead-in chamfer |
+| Bore | Ø16 | **Ø15.85** (0.15 mm under the sleeve OD, snug) |
+| Stack per end | 59.2 over the heads | 2 × 8.8 + 2 × 20.25 = **58.1**, the sleeve (58.6) stands 0.25 mm proud each side |
+
+Print head down, no supports, 4 off. Use something around 90A to 95A, 100 % or near-solid infill, and treat the fits as starting values: a 0.4 mm interference and a 0.15 mm bore undersize both depend on your printer's shrinkage and on the TPU. Generated by `freecadcmd scripts/build_tpu_bush.py` (parameters `TPU_INTERF`, `TPU_SLEEVE_FIT`, `TPU_SHANK_GAP`, `HEAD_OD`, `SLEEVE_L`); the render stand-ins in the `.FCStd` and the flyaround use the same geometry.
 
 ## Rebuild
 
@@ -197,7 +213,7 @@ Useful environment variables for `build_box_bracket.py`: `HOLE_SHIFT` (35), `BOX
 
 ## Assumptions to check
 - The channel is modelled with sharp corners, 3 mm web and 3 mm flanges, laid with the web on the front (+Y), the top flange as the flat 3 mm seat face and the open side to the rear. `ORIENT=web_top` gives the earlier web-on-top, open-underneath layout. Check your extrusion's real section; an inner radius would reduce the cavity.
-- The poly bushes are turned down from Ø34.1 to fit the Ø29 bore (owner), and the sleeve then needs a thinner bush wall; check there is enough poly left around Ø16 (sleeve OD).
+- The TPU bush dimensions assume the steel sleeve is 58.6 mm long (Ø16 OD) and that the car's plates are about 58.6 mm apart (not measured: inferred from the bush stack of the aftermarket part, 42 mm cylinder + 2 × 7.6 mm heads + about 1.4 mm). Check the plate gap and the sleeve length before printing; both are env variables (`SLEEVE_L`, `CYL_LEN`).
 - Isolator relief or radius on the top edges is not modelled.
 - Sleeve OD (16 mm) and length in the render stand-ins are assumed.
 - The 35 mm shift is measured from the cylinder mid-plane. The scan's original hole sat ≈1.2 mm behind that plane, so relative to the *original hole* the move is ≈36.2 mm; set `HOLE_SHIFT=36.2` if you want 35 mm from the original hole.
