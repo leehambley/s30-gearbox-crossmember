@@ -151,9 +151,17 @@ Applying the vertical cuts of all three setups to the stock and comparing with t
 |---|---|
 | `cam/knee_{R,L}.FCStd` | FreeCAD 26.3 document: stock, the finished knee in each setup pose, and one CAM Job with a work plane and Fixture per setup, a tool controller and the Profile (slot) ops, 7 per knee, one per region |
 | `cam/knee_{R,L}.ngc` | The Job posted as one program (G54, G55, G56 with `M0` stops between), stock `linuxcnc` post (sample only) |
+| `cam/seat_tube.FCStd`, `cam/seat_tube.ngc` | Same for the seat tube (`PART=seat`), 3 setups |
+| `cam/seat_tube_long.FCStd`, `cam/seat_tube_long.ngc` | Seat tube with a long tool, 2 setups (`LONG=1 PART=seat`) |
 | `cam/machines/VMC_3-axis.fcm` | Generic 3-axis machine the Job is posted for |
 | `cam/plug_knee_tube.stl/.step` | Printable plug that supports the channel while milling |
 | `cam/images/flat_{R,L}_plan.png` | Plan view of the toolpaths per setup |
+
+### Seat tube (centre tube)
+
+`PART=seat freecadcmd scripts/build_knee_cam.py` builds the same kind of job for the straight seat tube: a **square-cut 40 x 40 x 3 blank, 222.3 mm long** (2 mm beyond the furthest point of each mitre), milled flat and rolled through the same 3 setups, one program with `M0` pauses (`cam/seat_tube.FCStd`, `cam/seat_tube.ngc`). G54: X0 = tube centre, Y0 = centreline, Z0 = top of the wall being cut. It covers the two compound mitres, the isolator relief in the top flange and the Ø10.9 bolt hole (a pocket, not a slot, so no slug is left in the hole). 9 ops, about 3.1 m of cutting (~4 min at F800). Geometry check against the finished tube: 713 mm³ left over, 306 mm³ over-cut (vertical walls approximating the inclined mitre faces, as for the knees). The mitres can equally be sawn; this is the option if you want them milled.
+
+**Long-tool variant, 2 setups** (`LONG=1 PART=seat freecadcmd scripts/build_knee_cam.py` -> `cam/seat_tube_long.FCStd`, `.ngc`): needs a cutter with about **45 mm of reach below the holder** (the bottom flange is 37 to 40 mm below the top; the program cuts to Z-40.5). Setup 1 = web up (the web mitre, nothing else). Setup 2 = top flange up: the top flange ops (mitres, relief, bolt hole), then an `M0` to **take out the loose top-flange offcuts**, then the bottom-flange mitre slots, cut from above through the space the offcuts occupied, with start depth Z-36.5 so there are no air passes. The script checks that nothing is left above each bottom-flange region after the earlier ops (clear for the seat tube). Same geometry result as the 3-setup program. A long 6 mm tool deflects: take lighter passes at depth (use `STEP_DOWN`, `FEED`) and expect a poorer finish on the bottom flange. **The knee tubes cannot use it**: 2 of their 3 bottom-flange regions have material above them (67 and 31 mm³), so `LONG=1` refuses and the 3-setup knee programs stand.
 
 ### Known limits
 
