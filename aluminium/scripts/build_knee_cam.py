@@ -26,6 +26,7 @@ if PART == "seat":                                                              
 env = os.environ.get
 TOOL_D = float(env("TOOL_D", 6)); STEP = float(env("STEP_DOWN", 1.75)); FLUTES = int(env("FLUTES", 2)); SPINDLE = int(env("SPINDLE", 8000)); FEED = float(env("FEED", 800)); PLUNGE = float(env("PLUNGE", 250)); STEPOVER = int(env("STEPOVER", 35)); FNAME = lambda s: (("knee_%s" % s) if PART == "knee" else "seat_tube") + ("_long" if LONG else ""); SLOT_MIN = float(env("SLOT_MIN_AREA", 150)); CUT_MODE = env("CUT_MODE", "contour"); MACHINE = env("MACHINE", "VMC 3-axis"); SETUP_PITCH = float(env("SETUP_PITCH", 0))
 STOCK_EXTRA = float(env("STOCK_EXTRA", 2.0))
+SIM_FILL = int(env("SIM_FILL", 1))                                                      # 1: the simulator stock is the channel WITH its cavity filled (= the printed plug in place); the GL simulator only models the first material layer of a hollow stock, so through-cuts would show the background
 LONG = int(env("LONG", 0))                                                              # 1: long tool, 2 setups: web up first, then top flange up where the bottom flange is ALSO cut, through the open top, to full depth (needs ~45 mm of reach)
 ROLLS = [int(x) for x in env("ROLLS", "90,0" if LONG else "0,90,180").split(",")]; ROLL_NAMES = {0: "top flange (seat face) up", 90: "web (front, +Y side) up", 180: "bottom flange up", 270: "open side (rear) up"}
 if LONG: ROLL_NAMES[0] = "top flange up, bottom flange cut as well through the open top (long tool)"
@@ -56,6 +57,8 @@ if PART == "seat":
 else:
     xs = [np.dot(b, np.array([v.X, v.Y, v.Z]) - E) for v in knee_h.Vertexes]; Lstock = -min(xs) + STOCK_EXTRA
     blank_g = prism(np.array(E) - b * Lstock, np.array(E), ey_b, ez_b)
+if PART == "seat": env_g = prism(np.array([-Lh, E[1], 0.0]), np.array([Lh, E[1], 0.0]), ey_b, ez_b, solid=True)
+else: env_g = prism(np.array(E) - b * Lstock, np.array(E), ey_b, ez_b, solid=True)       # the full 40 x 40 bar the cavity of the channel is part of
 STOCK_R = float(env("STOCK_R", 0.5))                                                    # real extrusion radius on the four web/flange corners (inside and outside); the knee model itself keeps sharp corners
 if STOCK_R > 0:
     fe = []
@@ -86,7 +89,7 @@ res_all = {}
 for side, mirror in ((("R", False), ("L", True)) if PART == "knee" else (("S", False),)):
     mir = (lambda s: s.mirror(V(0, 0, 0), V(0, 1, 0))) if mirror else (lambda s: s)         # machine-frame Y mirror gives the left knee
     blank0, final0 = mir(tr(blank_g, 0)), mir(tr(knee_ref, 0))
-    remaining = blank0.copy(); setups = []; cur = blank0.copy(); blocked = []; pose_stocks = []
+    remaining = blank0.copy(); setups = []; cur = blank0.copy(); blocked = []; pose_stocks = []; cur_f = mir(tr(env_g, 0))
     rolls = ROLLS if not mirror else [(-r) % 360 for r in ROLLS]                      # the mirrored (left) knee has its web on the other side: rolls run the other way
     for k, roll in enumerate(rolls):
         rot = lambda s, r=roll: tr_roll(s, r)
@@ -98,7 +101,7 @@ for side, mirror in ((("R", False), ("L", True)) if PART == "knee" else (("S", F
         R = blank.cut(final)
         levels = [(SL1, slab, THRU, False)] + ([(SLD1, slabd, THRUD, True)] if LONG and roll % 180 == 0 else [])      # walls cut in this setup: the top wall, and with the long tool the bottom wall too
         helpers, cutters, thrus, faces_n = [], [], [], []
-        mat = rot(cur); pose_stocks.append(mat.copy())                                  # the running stock in this pose (earlier setups' cuts already taken out): this is the stock the simulator must see
+        mat = rot(cur); pose_stocks.append(rot(cur_f) if SIM_FILL else mat.copy())                                  # the running stock in this pose (earlier setups' cuts already taken out): this is the stock the simulator must see
         for s1, slb, thru, isdeep in levels:
             reg = R.common(slb); keep = final.common(slb)
             faces = []
@@ -129,6 +132,9 @@ for side, mirror in ((("R", False), ("L", True)) if PART == "knee" else (("S", F
         cur_r = rot(cur)
         for c_ in cutters: cur_r = cur_r.cut(c_)
         cur = cur_r.copy(); cur.rotate(V(0, 0, -BB / 2), V(1, 0, 0), -roll)
+        cf_ = rot(cur_f)
+        for c_ in cutters: cf_ = cf_.cut(c_)
+        cur_f = cf_.copy(); cur_f.rotate(V(0, 0, -BB / 2), V(1, 0, 0), -roll)
         faces = [f for fs in faces_n for f in fs]
         setups.append((roll, blank, final, helpers, cutters, thrus))
         print("  %s setup %d (roll %d deg, %s): %d region(s), areas %s" % (side, k + 1, roll, ROLL_NAMES[ROLLS[k]], len(faces), ", ".join("%.0f" % f.Area for f in faces)))
@@ -151,7 +157,7 @@ for side, mirror in ((("R", False), ("L", True)) if PART == "knee" else (("S", F
     mach = Machine.create_3axis_config(); mach.name = MACHINE; mach.postprocessor_file_name = "linuxcnc"; MachineFactory.save_configuration(mach)
     jobs = []
     for k, (roll, blank, final, helpers, cutters, thrus) in enumerate(setups):
-        mb = doc.addObject("Part::Feature", "Blank_%s_S%d" % (side, k + 1)); mb.Shape = pose_stocks[k]; mb.Label = "Stock in setup %d (roll %d deg, earlier setups cut)" % (k + 1, roll)
+        mb = doc.addObject("Part::Feature", "Blank_%s_S%d" % (side, k + 1)); mb.Shape = pose_stocks[k]; mb.Label = "Stock in setup %d (roll %d deg, earlier setups cut%s)" % (k + 1, roll, ", cavity filled by the plug" if SIM_FILL else "")
         mf = doc.addObject("Part::Feature", "Final_%s_S%d" % (side, k + 1)); mf.Shape = final; mf.Label = "Finished part, setup %d pose" % (k + 1)
         hobjs = []
         for j, h in enumerate(helpers):
@@ -163,7 +169,7 @@ for side, mirror in ((("R", False), ("L", True)) if PART == "knee" else (("S", F
         tc.Tool.Diameter = "%g mm" % TOOL_D; tc.Tool.Flutes = FLUTES
         tc.SpindleSpeed = SPINDLE; tc.HorizFeed = "%g mm/min" % FEED; tc.VertFeed = "%g mm/min" % PLUNGE; tc.HorizRapid = "3000 mm/min"; tc.VertRapid = "1500 mm/min"
         old = job.Stock
-        st = doc.addObject("Part::Feature", "Stock_%s_S%d" % (side, k + 1)); st.Shape = pose_stocks[k].copy(); st.Label = "Stock: 40x40x3 C-channel in setup %d pose" % (k + 1); job.Stock = st      # the real channel, in this setup's pose
+        st = doc.addObject("Part::Feature", "Stock_%s_S%d" % (side, k + 1)); st.Shape = pose_stocks[k].copy(); st.Label = "Stock: 40x40x3 C-channel%s in setup %d pose" % (" + plug" if SIM_FILL else "", k + 1); job.Stock = st      # the real channel, in this setup's pose
         try: st.ViewObject.Transparency = 60
         except Exception: pass
         try: doc.removeObject(old.Name)
