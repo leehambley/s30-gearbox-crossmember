@@ -11,7 +11,7 @@ env = os.environ.get
 B = float(env("BOX", 40)); T = float(env("WALL", 3)); SHIFT = float(env("HOLE_SHIFT", 35)); DIR = eval(env("HOLE_DIR", "(0,-1,0)"))
 XS = float(env("STRAIGHT", 170)) / 2
 PROFILE = env("PROFILE", "channel"); TUBE_OD = float(env("TUBE_OD", 35.0))
-BUSH_BORE = float(env("BUSH_BORE", 29.0)); SLEEVE_ID = 12.65; SLEEVE_OD = float(env("SLEEVE_OD", 16.0))   # poly bush bore (owner); sleeve ID owner, sleeve OD assumed
+BUSH_BORE = float(env("BUSH_BORE", 29.0)); SLEEVE_ID = float(env("SLEEVE_ID", 12.9)); SLEEVE_OD = float(env("SLEEVE_OD", 16.0))   # poly bush bore (owner); sleeve ID 12.9 from the S30-Chassis-Bushings model (owner measured 12.65 earlier), sleeve OD 16
 XC, YC, ZC, R_OUT, LEN = 124.5, 1.2, float(env("ZC", 21.0)), TUBE_OD / 2, float(env("CYL_LEN", 41.0))      # solid end cylinders (41.0: the knee end is 40.6 wide across the cylinder faces, so about 0.2 mm each side is all that is left; was 42), axis // Y
 YH = YC + SHIFT * DIR[1]; hb = B / 2        # hole is SHIFT mm rearwards of the cylinder mid-plane (y = YC)
 YS = YH - float(env("SEAT_BACK", 5.0)) * (-DIR[1])      # seat-tube centreline: pushed SEAT_BACK mm further to the rear than the bolt hole (y = YH), so the front (web) corner sits well inside the isolator pocket and the free rear edge can be relieved
