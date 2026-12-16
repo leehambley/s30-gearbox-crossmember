@@ -31,10 +31,10 @@ Sources: [Classic Z Car Club: 240SX FS5W71C into 280Z](https://www.classiczcars.
 - **Seat tube:** 40×40×3 box tube, R6 outer corners (R3 inner), both ends compound-mitred. Straight seat section ≥ 170 mm so the rubber isolator sits on a flat. Seat face at z = 0, **bore axes 21 mm above it** (owner-measured).
 - **Central hole:** Ø10.9, through both faces, exactly **35.0 mm rearward** of the cylinder mid-plane.
 - **Knee tubes ×2:** same tube, mitred to the seat tube (~55° turn: ~44° in plan, ~36° rise), cut out around the end cylinder, then relieved with an R34 × 70 mm round clearance coaxial with each bore, outside both cylinder faces (for the plates / bolt / tool access).
-- **End cylinders ×2:** Ø38 × 2.6 round tube, 42 long, at x = ±124.5, **bored out to Ø34.1** (from the tube's own Ø32.8, leaving a 1.95 mm wall) for the poly bush (owner-measured; sleeve ID Ø12.65). Env `CYL_R` (19.0) is the outer radius. Sit between two steel plates perpendicular to the tunnel.
+- **End cylinders ×2:** Ø40 × 3 round tube, 42 long, at x = ±124.5, **bored to Ø34.1** (the tube's own inside diameter is Ø34.0, so about 0.05 mm per side; wall stays 2.95 mm) for the poly bush (owner-measured; sleeve ID Ø12.65). Env `CYL_R` (20.0) is the outer radius. Sit between two steel plates perpendicular to the tunnel.
 - **Drain / access slot:** 130 × 26 stadium slot through the **bottom** wall of the seat tube only, centred on the hole (opposite the mounting nut). Open tube ends are intentional (cavity wax).
 - **Symmetric** left/right by construction (the scan was not: ~1–3 mm side to side).
-- One valid solid when assembled; ≈0.95 kg of steel.
+- One valid solid when assembled; ≈1.03 kg of steel.
 
 ## Materials and shopping list
 
@@ -43,13 +43,13 @@ Sizes from `parts/parts_list.txt` and `cut_list.txt`. Stock and prices not check
 | Item | Size to buy | Needed |
 |---|---|---|
 | Square tube (Vierkantrohr / Quadratrohr), S235 | **40 × 40 × 3 mm**, 1 m length | 214 mm seat tube plus 2 knee tubes at about 78 mm each: about 370 mm plus saw kerf. One metre leaves about 600 mm for test cuts and a practice piece. |
-| Round tube (Rundrohr), steel | **Ø38.0 × 2.6 mm**, 500 mm length | 2 end cylinders, each 42 mm long: cut 2 × 46 mm, face to 42, **bore out from Ø32.8 to Ø34.1**. Check the grade (S235 or better; cheap pipe is often S195-type). |
+| Round tube (Rundrohr), steel | **Ø40.0 × 3.0 mm**, 500 mm length | 2 end cylinders, each 42 mm long: cut 2 × 46 mm, face to 42, open the bore from Ø34.0 to Ø34.1. Check the grade (S235 or better) and that it is steel, not stainless. |
 | Round rod | **Ø4 mm**, 0.5 m | 4 welding-fixture pins, about 26 mm each |
 | Filler | Your usual MIG wire or rod | Seat tube to knee tubes, knee tubes to end cylinders |
 
 - **Tube wall must be 3 mm.** DIY stores often stock 40×40×2 more reliably than ×3; 2 mm changes the design (`WALL=3`) and the CAM plug (33.6 mm), so do not substitute. A steel dealer (Stahlhandel) will cut 40×40×3 to length.
 - **Corner radius:** the model assumes R6 outer corners (typical for 3 mm tube). Check your stock; the paper templates come in R6 and R8.
-- **Ø38 × 2.6 tube:** the outside stays as bought (0.6 mm under the old Ø39.2 turned bar). The wall after boring is only 1.95 mm, so it is better to bore to about Ø33.6 before welding, weld, then finish-bore to Ø34.1 with the cylinders in the fixture or on the finished part, which cleans up any weld pull. Do not bore beyond Ø34.1. The tube is not a loose-fit alternative: bigger sizes (40 × 2.0, 42.4 × 2.0/2.5) have an inside diameter over Ø34.1 and cannot be bored down.
+- **Ø40 × 3 tube:** the bore is already Ø34.0, so only a light finishing pass to Ø34.1 is needed, best done after welding with the cylinders in the fixture or on the finished part to clean up any weld pull. Ø38 × 2.6 is the cheaper alternative but must be bored out from Ø32.8 (1.95 mm wall left); build it with `CYL_R=19.0`. Bigger tubes (42.4 × 2.0/2.5) have an inside diameter over Ø34.1 and cannot be bored down.
 - The two steel plates the cylinders sit between are not in this list (assumed to be the car's existing mount hardware).
 
 ## Files
@@ -76,7 +76,7 @@ The raw scan is not included.
 Two sets, for **R6** (`templates/knee_wrap_templates_r6.pdf`) and **R8** (`knee_wrap_templates_r8.pdf`) outer corners. Each PDF is A4, **print at 100 %**: page 1 right knee, page 2 left knee (the mirror image); PNGs are `knee_wrap_r6_R/L.png` and `knee_wrap_r8_R/L.png`. Use the set that matches your tube's corner radius; the flat parts and cut positions barely differ, but the R8 strip is 146.3 mm round instead of 149.7. Each page is the outer surface of the 40 x 40 x 3 tube unrolled flat (149.7 mm round for R6, 146.3 mm for R8), plus 8 mm repeat each side for the seam.
 
 - Start from a square-cut piece of stock at least **75 mm** long. Wrap the paper printed side out, black end edge on the square end, seam on the bottom flat, tape it.
-- Mark through the paper (or scribe along the lines): **red** = mitre to the seat tube, **blue** = R19 cut-out around the end cylinder, **green** = R34 round clearance, hatched = waste. Dashed lines are the corner tangents, to check the wrap has not twisted.
+- Mark through the paper (or scribe along the lines): **red** = mitre to the seat tube, **blue** = R20 cut-out around the end cylinder, **green** = R34 round clearance, hatched = waste. Dashed lines are the corner tangents, to check the wrap has not twisted.
 - The mitre plane and the cylinder cuts are not perpendicular to the tube wall, so the lines are only the outer-surface edge: cut the mitre in its plane and the two circular cuts parallel to the bore (Y), then dress to the line.
 - Check the lengths against `cut_list.txt`: at the sharp corners the mitre is 47.2 / 61.6 / 62.1 / 76.4 mm from the end plane, and the template reproduces those (checked in the script).
 - Regenerate: `python3 scripts/build_wrap_templates.py` (R6) or `ROUND_OUT=8 python3 scripts/build_wrap_templates.py` (needs only numpy and matplotlib). The 3D model and fixture are still built for R6; only the templates change with the radius. It follows `ROUND_OUT`, `ACC_R`, `HOLE_SHIFT`, etc.
@@ -118,7 +118,7 @@ Left knee (the right knee mirrored in Y):
 
 ### Fit to the reference knee
 
-Applying the vertical cuts of all four setups to the stock and comparing with the reference knee from `box_bracket.step`: material left over 211 mm³, over-cut 314 mm³ (both knees), out of 14,668 mm³ removed (1-2 %). The error is the usual one of cutting an inclined surface with a vertical wall: across the 3 mm wall the bevel mismatch is about 3 mm x tan(angle between the cut surface and the cutter axis). Worst cases: the mitre, about 19° off vertical (about 1 mm); the end-cylinder cut-out on the top/bottom faces, 12° (about 0.6 mm), on the side faces, 37° (about 2.3 mm). The weld fixture and filler rod take that up.
+Applying the vertical cuts of all four setups to the stock and comparing with the reference knee from `box_bracket.step`: material left over 207 mm³, over-cut 312 mm³ (both knees), out of 14,958 mm³ removed (1-2 %). The error is the usual one of cutting an inclined surface with a vertical wall: across the 3 mm wall the bevel mismatch is about 3 mm x tan(angle between the cut surface and the cutter axis). Worst cases: the mitre, about 19° off vertical (about 1 mm); the end-cylinder cut-out on the top/bottom faces, 12° (about 0.6 mm), on the side faces, 37° (about 2.3 mm). The weld fixture and filler rod take that up.
 
 ### Holding it
 

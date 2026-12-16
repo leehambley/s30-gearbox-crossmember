@@ -8,7 +8,7 @@ from matplotlib.backends.backend_pdf import PdfPages
 env = os.environ.get
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "templates"); os.makedirs(OUT, exist_ok=True)
 B = float(env("BOX", 40)); hb = B / 2; RO = float(env("ROUND_OUT", 6)); SHIFT = float(env("HOLE_SHIFT", 35)); XS = float(env("STRAIGHT", 170)) / 2
-XC, YC, ZC, R_OUT, LEN = 124.5, 1.2, float(env("ZC", 21)), float(env("CYL_R", 19.0)), 42.0
+XC, YC, ZC, R_OUT, LEN = 124.5, 1.2, float(env("ZC", 21)), float(env("CYL_R", 20.0)), 42.0
 ACC_R, ACC_D = float(env("ACC_R", 34)), float(env("ACC_D", 70)); CLEAR_Z = float(env("CLEAR_Z", -3.6))
 YH = YC - SHIFT
 refl = lambda v, n: v - 2 * np.dot(v, n) * n
@@ -85,7 +85,7 @@ def page(pdf, side):
     xs_ = X(sg); on = (okA & okB & okM)[-1]                        # square end = top edge of the strip, where material reaches it
     for k in range(len(sg) - 1):
         if on[k] and on[k + 1]: ax.plot([xs_[k], xs_[k + 1]], [ytop, ytop], "k", lw=2.2, solid_capstyle="butt")
-    mc(kA, okB & okM & okE, "#0050c8", 1.4)                        # R19 cylinder cut-out
+    mc(kA, okB & okM & okE, "#0050c8", 1.4)                        # R20 cylinder cut-out
     mc(kB, okA & okM & okE, "#008000", 1.4)                        # R34 clearance
     for f in folds:                                                 # fold / tangent lines of the R6 corners
         for off in (0, PER):
