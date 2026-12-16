@@ -79,7 +79,7 @@ Sizes from `parts/parts_list.txt` and `cut_list.txt`. Stock and prices not check
 | `parts/*.step`, `parts/parts_list.txt` | One solid per part for stock cutting and CAM: `seat_tube`, `knee_tube_R/L`, `bush_cylinder_R/L`. Min corner at origin; stock sizes listed (+2 mm/side) |
 | `parts/splice_*.step` | Internal splice blocks (2 per joint) |
 | `cut_list.txt` | Seat-tube mitre angles and edge lengths. The knee-tube lines are the mitred prism lengths *before* the cylinder cutout and clearance, so treat them as stock lengths |
-| `cam/` | FreeCAD 26.3 CAM job per knee (flat in a vice, 3 setups as work planes G54-G56), sample G-code, support plug and plan views for the knee tubes, see [CAM and fixturing](#cam-and-fixturing-for-the-knee-tubes) |
+| `cam/` | FreeCAD CAM jobs (flat in a vice, one Job per setup, one program per part), sample G-code, support plug and plan views for the knee tubes, see [CAM and fixturing](#cam-and-fixturing-for-the-knee-tubes) |
 | `templates/` | A4 paper wrap templates for the two knee tubes (PDF + PNG), see [Paper wrap templates](#paper-wrap-templates-knee-tubes) |
 | `fixture_left/centre/right.step/.stl`, `fixture.FCStd` | 3D-printable welding/tack fixture in 3 dowelled sections, see [Welding fixture](#welding-fixture-3d-printed) |
 | `gearbox_bracket_original.step/.stl`, `gearbox_bracket_modified.*`, `gearbox_bracket.FCStd` | Earlier work: rough model of the scanned *original* sheet part, and a version with the hole moved |
@@ -103,7 +103,7 @@ The raw scan is not included.
 
 ## CAM and fixturing for the knee tubes
 
-FreeCAD CAM (Path) jobs for both knee tubes, in `cam/`: a square-cut channel milled flat in a normal vice and rolled between **3 setups**, with vertical-wall Pocket ops through the wall that is on top. Needs **FreeCAD 26.3 or later**: each knee is **one Job** with a work plane (and its own work offset G54 / G55 / G56) per setup, posted as **one program** with a stop (`M0`) before each roll.
+FreeCAD CAM (Path) jobs for both knee tubes, in `cam/`: a square-cut channel milled flat in a normal vice and rolled between **3 setups**, with vertical-wall Pocket ops through the wall that is on top. Each part has **one document with one Job per setup** (each Job holds the channel in that setup's pose as its stock, with the earlier setups' cuts already taken out, so the FreeCAD simulation sees the right orientation) and is posted as **one program** with a stop (`M0`) before each roll. Tested with FreeCAD 26.3.
 
 ![Knee tube CAM setups: three flat setups, right knee](cam/images/flat_sheet.png)
 
@@ -121,7 +121,7 @@ The Job's stock in each `.FCStd` is the real 40 × 40 × 3 mm C-channel section 
 | 2 | 90° | web (front, +Y) | the top and bottom flange outer faces |
 | 3 | 180° | bottom flange | the web's outer face and the open side (flange tips and plug) |
 
-**G54 / G55 / G56** (one per setup): X0 = the square end face (the channel lies at X < 0), Y0 = channel centreline, Z0 = top face of the wall being cut, the same convention in all three setups. The program stops (`M0`, spindle off, Z50) before the 2nd and 3rd setup: roll the channel, clamp, touch off the next work offset, press cycle start. The three setups' models all sit on the Job origin in the FreeCAD document (`SETUP_PITCH`, default 0, spreads them out along -Y for viewing, but then the posted coordinates carry the spacing too), so hide the ones you are not looking at. FreeCAD's rest machining does not matter here: each setup cuts a different wall, so there is nothing to carry over between work planes.
+**G54** in every setup (the part is rolled and re-clamped each time, so a stored zero would be wrong): X0 = the square end face (the channel lies at X < 0), Y0 = channel centreline, Z0 = top face of the wall being cut. The program stops (`M0`, spindle off, Z50) before the 2nd and 3rd setup: roll the channel, clamp, touch off G54 again, press cycle start. FreeCAD's single-Job work planes could not be used: a Job has one stock, so its simulation cannot roll the stock between setups, hence one Job per setup (the programs are joined by the script).
 
 ### Plan views of the toolpaths (from the posted G-code)
 
@@ -149,8 +149,8 @@ Applying the vertical cuts of all three setups to the stock and comparing with t
 
 | File | What |
 |---|---|
-| `cam/knee_{R,L}.FCStd` | FreeCAD 26.3 document: stock, the finished knee in each setup pose, and one CAM Job with a work plane and Fixture per setup, a tool controller and the Profile (slot) ops, 7 per knee, one per region |
-| `cam/knee_{R,L}.ngc` | The Job posted as one program (G54, G55, G56 with `M0` stops between), stock `linuxcnc` post (sample only) |
+| `cam/knee_{R,L}.FCStd` | FreeCAD document: one Job per setup, each with its stock in that setup's pose (earlier cuts removed), the finished knee, a tool controller and the Profile (slot) ops, 7 per knee in all |
+| `cam/knee_{R,L}.ngc` | The Jobs posted and joined into one program (G54, `M0` stops between), stock `linuxcnc` post (sample only) |
 | `cam/seat_tube.FCStd`, `cam/seat_tube.ngc` | Same for the seat tube (`PART=seat`), 3 setups |
 | `cam/seat_tube_long.FCStd`, `cam/seat_tube_long.ngc` | Seat tube with a long tool, 2 setups (`LONG=1 PART=seat`) |
 | `cam/machines/VMC_3-axis.fcm` | Generic 3-axis machine the Job is posted for |

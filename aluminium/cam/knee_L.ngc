@@ -2,7 +2,7 @@ G40 G49 G80
 (Machine: VMC 3-axis)
 (Project File: /Users/leehambley/code/s30-gearbox-crossmember/aluminium/scripts/../cam/knee_L.FCStd)
 (Document: knee_L)
-(Output Time: 2026-12-16 15:40:28)
+(Output Time: 2026-12-16 16:04:06)
 (T1=T1 6mm carbide 2-flute endmill)
 (Fixture: G54)
 G17 G54 G40 G49 G80 G90 G64

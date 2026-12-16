@@ -26,7 +26,6 @@ if PART == "seat":                                                              
 env = os.environ.get
 TOOL_D = float(env("TOOL_D", 6)); STEP = float(env("STEP_DOWN", 1.75)); FLUTES = int(env("FLUTES", 2)); SPINDLE = int(env("SPINDLE", 8000)); FEED = float(env("FEED", 800)); PLUNGE = float(env("PLUNGE", 250)); STEPOVER = int(env("STEPOVER", 35)); FNAME = lambda s: (("knee_%s" % s) if PART == "knee" else "seat_tube") + ("_long" if LONG else ""); SLOT_MIN = float(env("SLOT_MIN_AREA", 150)); CUT_MODE = env("CUT_MODE", "contour"); MACHINE = env("MACHINE", "VMC 3-axis"); SETUP_PITCH = float(env("SETUP_PITCH", 0))
 STOCK_EXTRA = float(env("STOCK_EXTRA", 2.0))
-# SETUP_PITCH 0: every pose sits on the Job origin, so each G5x is touched off the same way (X0 = E end face, Y0 = centreline, Z0 = top of the wall) and the posted coordinates carry no setup offset
 LONG = int(env("LONG", 0))                                                              # 1: long tool, 2 setups: web up first, then top flange up where the bottom flange is ALSO cut, through the open top, to full depth (needs ~45 mm of reach)
 ROLLS = [int(x) for x in env("ROLLS", "90,0" if LONG else "0,90,180").split(",")]; ROLL_NAMES = {0: "top flange (seat face) up", 90: "web (front, +Y side) up", 180: "bottom flange up", 270: "open side (rear) up"}
 if LONG: ROLL_NAMES[0] = "top flange up, bottom flange cut as well through the open top (long tool)"
@@ -87,7 +86,7 @@ res_all = {}
 for side, mirror in ((("R", False), ("L", True)) if PART == "knee" else (("S", False),)):
     mir = (lambda s: s.mirror(V(0, 0, 0), V(0, 1, 0))) if mirror else (lambda s: s)         # machine-frame Y mirror gives the left knee
     blank0, final0 = mir(tr(blank_g, 0)), mir(tr(knee_ref, 0))
-    remaining = blank0.copy(); setups = []; cur = blank0.copy(); blocked = []
+    remaining = blank0.copy(); setups = []; cur = blank0.copy(); blocked = []; pose_stocks = []
     rolls = ROLLS if not mirror else [(-r) % 360 for r in ROLLS]                      # the mirrored (left) knee has its web on the other side: rolls run the other way
     for k, roll in enumerate(rolls):
         rot = lambda s, r=roll: tr_roll(s, r)
@@ -99,7 +98,7 @@ for side, mirror in ((("R", False), ("L", True)) if PART == "knee" else (("S", F
         R = blank.cut(final)
         levels = [(SL1, slab, THRU, False)] + ([(SLD1, slabd, THRUD, True)] if LONG and roll % 180 == 0 else [])      # walls cut in this setup: the top wall, and with the long tool the bottom wall too
         helpers, cutters, thrus, faces_n = [], [], [], []
-        mat = rot(cur)                                                                  # the running stock in this pose
+        mat = rot(cur); pose_stocks.append(mat.copy())                                  # the running stock in this pose (earlier setups' cuts already taken out): this is the stock the simulator must see
         for s1, slb, thru, isdeep in levels:
             reg = R.common(slb); keep = final.common(slb)
             faces = []
@@ -143,79 +142,76 @@ for side, mirror in ((("R", False), ("L", True)) if PART == "knee" else (("S", F
         inv.rotate(V(0, 0, -BB / 2), V(1, 0, 0), -roll); run = inv
     over = final0.cut(run).Volume; under = run.cut(final0).Volume
     print("%s: after all setups vs reference knee: material left over %.0f mm3, over-cut %.0f mm3 (reference removal %.0f mm3)" % (side, under, over, blank0.cut(final0).Volume))
-    # ONE Job per knee (FreeCAD 26.3): the rolled blank of every setup is laid out side by side along -Y (SETUP_PITCH apart), each with its own work plane parallel to the table,
-    # whose Fixture is G54, G55, G56 ... The operator re-grips (rolls) the part between the programs and touches off the next G5x.
-    import Path.Main.Workplane as PW
+    # ONE Job PER SETUP, all in one document per part: FreeCAD's simulator and stock handling see ONE stock per Job, and every roll presents a different pose of the (already partly cut) channel,
+    # so each setup gets its own Job with its own stock = the channel in that pose after the earlier setups. (A single Job with work planes parallel to the table cannot roll its stock.)
+    # The posted programs of the Jobs are joined into one file per part with an M0 pause between them.
     doc = App.newDocument("Knee%s" % side if PART == "knee" else "SeatTube")
-    off = lambda k: V(0, -SETUP_PITCH * k, 0)
-    def mv(s, k):
-        s = s.copy(); s.translate(off(k)); return s
-    blanks, models_all, regions = [], [], []
-    for k, (roll, blank, final, helpers, cutters, thrus) in enumerate(setups):
-        mb = doc.addObject("Part::Feature", "Blank_%s_S%d" % (side, k + 1)); mb.Shape = mv(blank, k); mb.Label = "Blank %s setup %d (roll %d deg)" % (side, k + 1, roll)
-        mf = doc.addObject("Part::Feature", "Knee_%s_final_S%d" % (side, k + 1)); mf.Shape = mv(final, k); mf.Label = "Finished knee %s, setup %d pose" % (side, k + 1)
-        blanks.append(mb); models_all += [mb, mf]
-        for j, h in enumerate(helpers):
-            ho = doc.addObject("Part::Feature", "Region_%s_S%d_%d" % (side, k + 1, j + 1)); ho.Shape = mv(h, k); ho.Label = "Region_S%d_%d" % (k + 1, j + 1); regions.append((k, j, ho, thrus[j]))
     from Machine.models.machine import Machine, MachineFactory
     MachineFactory.set_config_directory(os.path.join(OUT, "machines"))                    # machine file lives in the repo; copy it to your CAM machine library to use it in the GUI
     mach = Machine.create_3axis_config(); mach.name = MACHINE; mach.postprocessor_file_name = "linuxcnc"; MachineFactory.save_configuration(mach)
-    job = PJ.Create("Job_%s" % side, models_all + [r[2] for r in regions]); job.Label = ("Knee %s (%d setups, G54)" % (side, len(setups))) if PART == "knee" else "Seat tube (%d setups, G54)" % len(setups)
-    job.Machine = MACHINE
-    tc = job.Tools.Group[0]; tc.Label = "T1 %gmm carbide %d-flute endmill" % (TOOL_D, FLUTES); tc.ToolNumber = 1
-    tc.Tool.Diameter = "%g mm" % TOOL_D; tc.Tool.Flutes = FLUTES
-    tc.SpindleSpeed = SPINDLE; tc.HorizFeed = "%g mm/min" % FEED; tc.VertFeed = "%g mm/min" % PLUNGE; tc.HorizRapid = "3000 mm/min"; tc.VertRapid = "1500 mm/min"
-    old = job.Stock
-    st = doc.addObject("Part::Feature", "Stock_C40x40x3_%s" % side); st.Shape = blanks[0].Shape.copy()      # the real channel section (pose 1), not a bounding box
-    st.Label = "Stock: 40x40x3 C-channel, %.1f mm" % blank.BoundBox.XLength; job.Stock = st
-    try: st.ViewObject.Transparency = 60
-    except Exception: pass
-    try: doc.removeObject(old.Name)
-    except Exception: pass
-    wps = []
+    jobs = []
     for k, (roll, blank, final, helpers, cutters, thrus) in enumerate(setups):
-        wp = PW.createWorkplane(job, label="Setup %d - roll %d deg, %s" % (k + 1, roll, ROLL_NAMES[roll]), placement=App.Placement(off(k), App.Rotation()))
-        wp.Fixture = "G54"; wps.append(wp)                                   # the part is rolled and re-clamped each time, so every setup is touched off into G54 again
-    doc.recompute()
-    clones = {c.Label.replace('Model-', '', 1): c for c in job.Model.Group}
-    for k, j, ho, thru in regions:
-        cl = clones[ho.Label]
-        topf = [n + 1 for n, ff in enumerate(cl.Shape.Faces) if abs(ff.CenterOfMass.z + thru) < 1e-6 and ff.Surface.__class__.__name__ == "Plane"][0]
-        tf_ = cl.Shape.Faces[topf - 1]
-        try: slot_ok = CUT_MODE == "contour" and tf_.Area >= SLOT_MIN and tf_.makeOffset2D(-TOOL_D / 2 - 0.01).Area > 1.0      # the tool fits inside the region: cut only its outline (a slot round the offcut), not all of its area
-        except Exception: slot_ok = False
-        if slot_ok:
-            op = PF.Create("Slot_%s_S%d_%d" % (side, k + 1, j + 1), parentJob=job); op.Label = "Setup %d %sslot %d" % (k + 1, "bottom " if thru > THRU + 1 else "", j + 1)
-            op.Base = [(cl, ["Face%d" % topf])]; op.ToolController = tc; op.Workplane = wps[k]
-            op.setExpression('StepDown', None); op.StepDown = STEP; op.Side = "Inside"; op.Direction = "CW"; op.UseComp = True; op.processPerimeter = True; op.processHoles = False; op.processCircles = False
-            if thru > THRU + 1: op.setExpression('StartDepth', None); op.StartDepth = -(B - Tw) + 0.5; op.setExpression('FinalDepth', None); op.FinalDepth = -thru        # bottom-flange cut: start just above the flange, end 0.5 mm below it
-        else:
-            op = PK.Create("Pocket_%s_S%d_%d" % (side, k + 1, j + 1), parentJob=job)
-            op.Base = [(cl, ["Face%d" % topf])]; op.ToolController = tc; op.Workplane = wps[k]; op.Label = "Setup %d %spocket %d" % (k + 1, "bottom " if thru > THRU + 1 else "", j + 1)
-            op.setExpression('StepDown', None); op.StepDown = STEP; op.CutMode = "Climb"; op.ClearingPattern = "Offset"; op.StepOver = STEPOVER; op.ExtraOffset = 0
-            if thru > THRU + 1: op.setExpression('StartDepth', None); op.StartDepth = -(B - Tw) + 0.5; op.setExpression('FinalDepth', None); op.FinalDepth = -thru
-    doc.recompute()
-    for op in job.Operations.Group:                                                          # a few regions upset the Offset clearing; fall back to other patterns
-        for pat in ("ZigZag", "Line", "Spiral"):
-            if not hasattr(op, "ClearingPattern") or (op.Path and len(op.Path.Commands) > 0): break
-            op.ClearingPattern = pat; doc.recompute(); print("   %s: Offset failed, trying %s -> %d commands" % (op.Name, pat, len(op.Path.Commands) if op.Path else 0))
-    ops = job.Operations.Group; ncmd = [len(o.Path.Commands) if o.Path else 0 for o in ops]
-    print("  %s: %d setups, %d op(s), stock volume %.0f mm3, path commands %s" % (side, len(setups), len(ops), job.Stock.Shape.Volume, ncmd))
+        mb = doc.addObject("Part::Feature", "Blank_%s_S%d" % (side, k + 1)); mb.Shape = pose_stocks[k]; mb.Label = "Stock in setup %d (roll %d deg, earlier setups cut)" % (k + 1, roll)
+        mf = doc.addObject("Part::Feature", "Final_%s_S%d" % (side, k + 1)); mf.Shape = final; mf.Label = "Finished part, setup %d pose" % (k + 1)
+        hobjs = []
+        for j, h in enumerate(helpers):
+            ho = doc.addObject("Part::Feature", "Region_%s_S%d_%d" % (side, k + 1, j + 1)); ho.Shape = h; ho.Label = "Region_S%d_%d" % (k + 1, j + 1); hobjs.append(ho)
+        job = PJ.Create("Job_%s_S%d" % (side, k + 1), [mb, mf] + hobjs)
+        job.Label = "%s setup %d: roll %d deg, %s" % ("Knee %s" % side if PART == "knee" else "Seat tube", k + 1, roll, ROLL_NAMES[roll])
+        job.Machine = MACHINE
+        tc = job.Tools.Group[0]; tc.Label = "T1 %gmm carbide %d-flute endmill" % (TOOL_D, FLUTES); tc.ToolNumber = 1
+        tc.Tool.Diameter = "%g mm" % TOOL_D; tc.Tool.Flutes = FLUTES
+        tc.SpindleSpeed = SPINDLE; tc.HorizFeed = "%g mm/min" % FEED; tc.VertFeed = "%g mm/min" % PLUNGE; tc.HorizRapid = "3000 mm/min"; tc.VertRapid = "1500 mm/min"
+        old = job.Stock
+        st = doc.addObject("Part::Feature", "Stock_%s_S%d" % (side, k + 1)); st.Shape = pose_stocks[k].copy(); st.Label = "Stock: 40x40x3 C-channel in setup %d pose" % (k + 1); job.Stock = st      # the real channel, in this setup's pose
+        try: st.ViewObject.Transparency = 60
+        except Exception: pass
+        try: doc.removeObject(old.Name)
+        except Exception: pass
+        doc.recompute()
+        clones = {c.Label.replace('Model-', '', 1): c for c in job.Model.Group}
+        for j, thru in enumerate(thrus):
+            cl = clones["Region_S%d_%d" % (k + 1, j + 1)]
+            topf = [n + 1 for n, ff in enumerate(cl.Shape.Faces) if abs(ff.CenterOfMass.z + thru) < 1e-6 and ff.Surface.__class__.__name__ == "Plane"][0]
+            tf_ = cl.Shape.Faces[topf - 1]
+            try: slot_ok = CUT_MODE == "contour" and tf_.Area >= SLOT_MIN and tf_.makeOffset2D(-TOOL_D / 2 - 0.01).Area > 1.0      # the tool fits inside the region: cut only its outline (a slot round the offcut), not all of its area
+            except Exception: slot_ok = False
+            bot = thru > THRU + 1
+            if slot_ok:
+                op = PF.Create("Slot_%s_S%d_%d" % (side, k + 1, j + 1), parentJob=job); op.Label = "Setup %d %sslot %d" % (k + 1, "bottom " if bot else "", j + 1)
+                op.Base = [(cl, ["Face%d" % topf])]; op.ToolController = tc
+                op.setExpression('StepDown', None); op.StepDown = STEP; op.Side = "Inside"; op.Direction = "CW"; op.UseComp = True; op.processPerimeter = True; op.processHoles = False; op.processCircles = False
+            else:
+                op = PK.Create("Pocket_%s_S%d_%d" % (side, k + 1, j + 1), parentJob=job); op.Label = "Setup %d %spocket %d" % (k + 1, "bottom " if bot else "", j + 1)
+                op.Base = [(cl, ["Face%d" % topf])]; op.ToolController = tc
+                op.setExpression('StepDown', None); op.StepDown = STEP; op.CutMode = "Climb"; op.ClearingPattern = "Offset"; op.StepOver = STEPOVER; op.ExtraOffset = 0
+            if bot: op.setExpression('StartDepth', None); op.StartDepth = -(B - Tw) + 0.5; op.setExpression('FinalDepth', None); op.FinalDepth = -thru        # bottom-flange cut: start just above the flange, end 0.5 mm below it
+        doc.recompute()
+        for op in job.Operations.Group:                                                      # a few regions upset the Offset clearing; fall back to other patterns
+            for pat in ("ZigZag", "Line", "Spiral"):
+                if not hasattr(op, "ClearingPattern") or (op.Path and len(op.Path.Commands) > 0): break
+                op.ClearingPattern = pat; doc.recompute(); print("   %s: Offset failed, trying %s -> %d commands" % (op.Name, pat, len(op.Path.Commands) if op.Path else 0))
+        ncmd = [len(o.Path.Commands) if o.Path else 0 for o in job.Operations.Group]
+        print("  %s setup %d: stock %.0f mm3 in this pose, %d op(s), path commands %s" % (side, k + 1, st.Shape.Volume, len(ncmd), ncmd))
+        jobs.append(job)
     doc.saveAs(os.path.join(OUT, "%s.FCStd" % FNAME(side)))
     try:
-        post = PP.PostProcessorFactory.get_post_processor(job, "linuxcnc"); r = post.export2()
-        if r:
-            gcode = "".join(g for (_, g) in r)
-            out_l = []; seen = set()                                                      # pause before the first operation of every later setup: roll, re-clamp, touch off G54 again
-            for ln in gcode.split("\n"):
-                m_ = re.match(r"\(Setup (\d+) (?:pocket|slot) 1\)", ln.strip())
-                if m_ and int(m_.group(1)) > 1 and m_.group(1) not in seen:
-                    seen.add(m_.group(1)); n_ = int(m_.group(1))
-                    out_l += ["M5", "G0 Z50.000", "(MSG, Setup %d: roll part - %s -, re-clamp, re-touch-off G54 X0 Y0 Z0)" % (n_, ROLL_NAMES[ROLLS[n_ - 1]]), "M0", "M3 S%d" % SPINDLE]
-                m2_ = re.match(r"\(Setup (\d+) bottom ", ln.strip())
-                if m2_ and "bottom" not in seen:
-                    seen.add("bottom"); out_l += ["M5", "G0 Z50.000", "(MSG, Setup %s: take out the loose top-flange offcuts, the long tool goes down through where they were; check the tool reach)" % m2_.group(1), "M0", "M3 S%d" % SPINDLE]
-                out_l.append(ln)
-            gcode = "\n".join(out_l); open(os.path.join(OUT, "%s.ngc" % FNAME(side)), "w").write(gcode); print("   gcode lines", gcode.count("\n"))
+        parts_ = []
+        for job in jobs:
+            r = PP.PostProcessorFactory.get_post_processor(job, "linuxcnc").export2()
+            parts_.append("".join(g for (_, g) in r).split("\n") if r else [])
+        def tail_start(ls): return max(i for i, l in enumerate(ls) if l.strip() in ("M05", "M5"))                  # start of the postamble (spindle off, reset, end)
+        out_l = parts_[0][:tail_start(parts_[0])]; first_job_lines = len(out_l)
+        for n_, ls in enumerate(parts_[1:], 2):                                                                    # later setups: pause, then everything from the first operation to its postamble
+            s_ = [i for i, l in enumerate(ls) if re.match(r"\(Setup %d " % n_, l.strip())][0]
+            out_l += ["M5", "G0 Z50.000", "(MSG, Setup %d: roll part - %s -, re-clamp, re-touch-off G54 X0 Y0 Z0)" % (n_, ROLL_NAMES[ROLLS[n_ - 1]]), "M0", "M3 S%d" % SPINDLE] + ls[s_:tail_start(ls)]
+        out_l += parts_[0][tail_start(parts_[0]):]
+        seen_b = False; fin = []
+        for ln in out_l:                                                                                           # long tool: the offcuts of the top wall must come out before the bottom-flange cuts
+            m2_ = re.match(r"\(Setup (\d+) bottom ", ln.strip())
+            if m2_ and not seen_b:
+                seen_b = True; fin += ["M5", "G0 Z50.000", "(MSG, Setup %s: take out the loose top-flange offcuts, the long tool goes down through where they were; check the tool reach)" % m2_.group(1), "M0", "M3 S%d" % SPINDLE]
+            fin.append(ln)
+        gcode = "\n".join(fin); open(os.path.join(OUT, "%s.ngc" % FNAME(side)), "w").write(gcode); print("   gcode lines", gcode.count("\n"))
     except Exception as e: print("   post failed:", type(e).__name__, str(e)[:160])
     App.closeDocument(doc.Name)
