@@ -1,4 +1,4 @@
-solids 1 valid True faces 70 steel 1.07 kg
+solids 1 valid True faces 73 steel 0.95 kg
 mitre normal [0.889 0.319 0.33 ] | turn angle 54.6 deg (plan 44.4, rise 35.9)
 CENTRE tube (both ends mitred): cut angle off square: top-face 19.7 deg, side-face 20.4 deg
    top outer edge, +u side    length 155.7
@@ -10,5 +10,4 @@ KNEE tube x2 (one end mitred, other end square to the cylinder): mitre cut top-f
    top outer edge, -u side    length 61.6
    bottom, +u side            length 62.1
    bottom, -u side            length 76.4
-sum of parts 136392 mm3 vs assembly 136392 mm3 (diff -0)
-
+sum of parts 121205 mm3 vs assembly 121205 mm3 (diff 0)

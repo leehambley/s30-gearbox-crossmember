@@ -9,7 +9,7 @@ env = os.environ.get
 B = float(env("BOX", 40)); T = float(env("WALL", 3)); SHIFT = float(env("HOLE_SHIFT", 35)); DIR = eval(env("HOLE_DIR", "(0,-1,0)"))
 XS = float(env("STRAIGHT", 170)) / 2
 BUSH_BORE = float(env("BUSH_BORE", 34.1)); SLEEVE_ID = 12.65; SLEEVE_OD = float(env("SLEEVE_OD", 16.0))   # poly bush bore (owner); sleeve ID owner, sleeve OD assumed
-XC, YC, ZC, R_OUT, LEN = 124.5, 1.2, float(env("ZC", 21.0)), 19.6, 42.0      # solid end cylinders, axis // Y
+XC, YC, ZC, R_OUT, LEN = 124.5, 1.2, float(env("ZC", 21.0)), float(env("CYL_R", 19.0)), 42.0      # solid end cylinders, axis // Y
 YH = YC + SHIFT * DIR[1]; hb = B / 2        # hole is SHIFT mm rearwards of the cylinder mid-plane (y = YC)
 
 def box_pts(h0, h1):        # square in (u across, v up); top face at v=0

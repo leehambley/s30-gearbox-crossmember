@@ -5,8 +5,8 @@ A home-buildable replacement gearbox crossmember for a **Datsun 240Z/260Z/280Z (
 | | [`steel/`](steel/README.md): box tube | [`aluminium/`](aluminium/README.md): C-channel |
 |---|---|---|
 | Section | 40×40×3 S235 **box tube**, R6 corners | 40×40×3 aluminium **C-channel**, sharp corners; top flange is the seat, web on the front, **open to the rear** |
-| End cylinders | Ø40 bar bored Ø34.1 | Ø35×3 round tube, bore Ø29 (bushes turned down to fit) |
-| Mass | about 1.0 kg | about 0.32 kg (+ 0.14 kg of splice blocks) |
+| End cylinders | Ø38×2.6 round tube bored out to Ø34.1 | Ø35×3 round tube, bore Ø29 (bushes turned down to fit) |
+| Mass | about 0.95 kg | about 0.32 kg (+ 0.14 kg of splice blocks) |
 | Joints | mitred, plain weld | mitred, plus **internal splice blocks** at each mitre |
 | Seat hole | Ø10.9 through both faces, drain slot underneath | Ø10.9 through the top flange only (nut and bolt go in from the open rear) |
 | Knee CAM | flat in a vice, **4 setups** per knee | flat in a vice, **3 setups** per knee, printed support plug |
