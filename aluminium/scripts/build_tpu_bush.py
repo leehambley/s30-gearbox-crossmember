@@ -4,7 +4,7 @@ import FreeCAD as App, Part
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import tpu_bush
 from tpu_bush import half, HEAD_OD, INTERF, SLEEVE_FIT, SLEEVE_L, V
 env = os.environ.get
-LEN = float(env("CYL_LEN", 41.0)); BB = float(env("BUSH_BORE", 29.0)); SO = float(env("SLEEVE_OD", 16.0))
+LEN = float(env("CYL_LEN", 41.0)); BB = float(env("BUSH_BORE", 30.66)); SO = float(env("SLEEVE_OD", 16.0))
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tpu_bush"); os.makedirs(R, exist_ok=True)
 sh, H, S = half(LEN, BB, SO)
 t = App.newDocument("t"); o = t.addObject("Part::Feature", "tpu_bush_half"); o.Shape = sh; Part.export([o], os.path.join(R, "tpu_bush_half.step"))
