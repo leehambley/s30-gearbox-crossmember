@@ -1,0 +1,32 @@
+(Knee piece: face the free end to length, side milling along X, 3 Z stepdowns)
+(6 mm 3-flute endmill, S5500, F500, climb milling, air blast, no coolant)
+(ASSUMED, CHECK BEFORE RUNNING:)
+(G54 Y0 = the finished end face. Stock to be removed lies at Y less than 0, in front of the face.)
+(Cutter centre line is Y-3.0, so its +Y edge ends exactly on the finished face. Part runs +Y into the vice.)
+(G54 Z0 = top of the face being cut. Face height H = 40.0 mm, split into 3 passes of 13.333 mm.)
+(G54 X0 = cutter start, fully clear of the part. Cut runs +X to X46.0, clear of a 40 mm wide part.)
+(Excess stock on the face must be 3.0 mm or less: it is taken in one radial pass.)
+(The flutes must be at least 13.4 mm long.)
+G21 G90 G94 G17 G54 G40 G49
+(MSG, Check: tool in collet, G54 X0 clear of part, Y0 on finished face, Z0 top of face, vice tight, air blast on)
+M0
+G0 Z5.000
+G0 X0.000 Y-3.000
+M3 S5500
+(Pass 1 of 3: Z0 to Z-13.333)
+G1 Z-13.333 F150
+G1 X46.000 F500
+G0 Z5.000
+G0 X0.000
+(Pass 2 of 3: Z-13.333 to Z-26.667)
+G1 Z-26.667 F150
+G1 X46.000 F500
+G0 Z5.000
+G0 X0.000
+(Pass 3 of 3: Z-26.667 to Z-40.000)
+G1 Z-40.000 F150
+G1 X46.000 F500
+G0 Z5.000
+G0 X0.000
+(MSG, Facing done, stopping spindle)
+M5

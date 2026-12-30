@@ -1,0 +1,79 @@
+(Face the square end to length: 2.27 mm off, 3 Z steps. 6 mm 3-flute, S5500, F500.)
+(G54: X0 = one edge of the 40 mm section, Y0 = FINISHED end face, Z0 = top of bar. Bar at Y>0.)
+(M6 and G43 removed: manual single-tool job)
+(begin preamble)
+G17 G54 G40 G49 G80 G90
+G21
+(begin operation: Fixture)
+(machine units: mm/min)
+G54
+(finish operation: Fixture)
+(begin operation: T1 6mm carbide 3-flute endmill)
+(machine units: mm/min)
+(T1 6mm carbide 3-flute endmill)
+M5
+(MSG, Check: tool fitted, G54 zeroed, vice tight, air blast on)
+M0
+M3 S5500
+M7 (mist coolant on)
+(finish operation: T1 6mm carbide 3-flute endmill)
+(begin operation: Setup 0 face end to length)
+(machine units: mm/min)
+(Setup 0 face end to length)
+G0 Z5.000
+G0
+G0 X47.500 Y-4.500
+G0 X47.500 Y-4.500 Z3.000
+G1 X47.500 Y-4.500 Z-13.333 F150.000
+G1 X47.500 Y-4.770 Z-13.333 F500.000
+G1 X-7.500 Y-4.770 Z-13.333 F500.000
+G1 X-7.500 Y-4.500 Z-13.333 F500.000
+G1 X47.500 Y-4.500 Z-13.333 F500.000
+G0 Z5.000
+G0 X49.000 Y-3.000 Z5.000
+G0 X49.000 Y-3.000 Z3.000
+G1 X49.000 Y-3.000 Z-13.333 F150.000
+G1 X49.000 Y-6.270 Z-13.333 F500.000
+G1 X-9.000 Y-6.270 Z-13.333 F500.000
+G1 X-9.000 Y-3.000 Z-13.333 F500.000
+G1 X49.000 Y-3.000 Z-13.333 F500.000
+G0 Z5.000
+G0 X47.500 Y-4.500 Z5.000
+G0 X47.500 Y-4.500 Z3.000
+G1 X47.500 Y-4.500 Z-26.667 F150.000
+G1 X47.500 Y-4.770 Z-26.667 F500.000
+G1 X-7.500 Y-4.770 Z-26.667 F500.000
+G1 X-7.500 Y-4.500 Z-26.667 F500.000
+G1 X47.500 Y-4.500 Z-26.667 F500.000
+G0 Z5.000
+G0 X49.000 Y-3.000 Z5.000
+G0 X49.000 Y-3.000 Z3.000
+G1 X49.000 Y-3.000 Z-26.667 F150.000
+G1 X49.000 Y-6.270 Z-26.667 F500.000
+G1 X-9.000 Y-6.270 Z-26.667 F500.000
+G1 X-9.000 Y-3.000 Z-26.667 F500.000
+G1 X49.000 Y-3.000 Z-26.667 F500.000
+G0 Z5.000
+G0 X47.500 Y-4.500 Z5.000
+G0 X47.500 Y-4.500 Z3.000
+G1 X47.500 Y-4.500 Z-40.000 F150.000
+G1 X47.500 Y-4.770 Z-40.000 F500.000
+G1 X-7.500 Y-4.770 Z-40.000 F500.000
+G1 X-7.500 Y-4.500 Z-40.000 F500.000
+G1 X47.500 Y-4.500 Z-40.000 F500.000
+G0 Z5.000
+G0 X49.000 Y-3.000 Z5.000
+G0 X49.000 Y-3.000 Z3.000
+G1 X49.000 Y-3.000 Z-40.000 F150.000
+G1 X49.000 Y-6.270 Z-40.000 F500.000
+G1 X-9.000 Y-6.270 Z-40.000 F500.000
+G1 X-9.000 Y-3.000 Z-40.000 F500.000
+G1 X49.000 Y-3.000 Z-40.000 F500.000
+G0 Z5.000
+G0 Z5.000
+(finish operation: Setup 0 face end to length)
+(begin postamble)
+M9 (mist coolant off)
+M05
+G17 G54 G90 G80 G40
+M2

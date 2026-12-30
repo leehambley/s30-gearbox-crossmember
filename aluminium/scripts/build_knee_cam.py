@@ -8,7 +8,7 @@
 import FreeCAD as App, Part, math, os, re, sys, struct, numpy as np
 from FreeCAD import Vector as V
 sys.stdout.reconfigure(line_buffering=True)
-HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, "..", "cam"); os.makedirs(OUT, exist_ok=True)
+HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.environ.get("OUT_DIR") or os.path.join(HERE, "..", "cam"); os.makedirs(OUT, exist_ok=True)      # OUT_DIR: write the jobs and programs somewhere else, e.g. cam/knee_y
 src = open(os.path.join(HERE, "build_box_bracket.py")).read().split("\n")
 i = [k for k, l in enumerate(src) if l.startswith("kneeL = knee.mirror")][0] - 1                   # run the builder up to (and including) every knee trim / tip clip, so the CAM cuts the final knee
 ns = {"__file__": os.path.join(HERE, "build_box_bracket.py")}
@@ -33,6 +33,9 @@ if LONG: ROLL_NAMES[0] = "top flange up, bottom flange cut as well through the o
 PROUD = float(env("PROUD", 12.0)); GROW = float(env("GROW", TOOL_D + 0.5)); THRU = Tw + 0.5                                  # floor = THRU below the top face
 import Path.Main.Job as PJ, Path.Op.Pocket as PK, Path.Op.Profile as PF, Path.Post.Processor as PP
 
+XSHIFT = float(os.environ.get("XSHIFT", 0))                                              # with ROT=90: slide the part along X by this much after turning it; 20 puts X0 on the bar edge (the bar then spans X 0..40, as in the facing job) instead of the centreline
+ROT = int(os.environ.get("ROT", 0))                                                    # 90: turn the part 90 deg CW about Z, so the channel lies along +Y (vice jaws along X) with X0 = centreline, Y0 = the faced end; 0: along -X as before
+MIST = int(os.environ.get("MIST", 0)); NO_TC = int(os.environ.get("NO_TC", 0))        # MIST=1: M7 after each M3, M9 before each M5; NO_TC=1: drop M6 T1 / G43 H1 (manual single-tool job)
 def frame_matrix(roll_deg):
     """global -> machine: x = b.(p-E), y = ey.(p-E), z = ez.(p-E), then roll about the tube centreline (y=0, z=-B/2) by roll_deg (top face stays z=0)."""
     M = np.array([b, ey_b, ez_b], float); t = -M @ np.array(E, float)
@@ -41,6 +44,9 @@ def frame_matrix(roll_deg):
     M2 = Rr @ M; t2 = Rr @ (t - cz) + cz
     return App.Matrix(M2[0, 0], M2[0, 1], M2[0, 2], t2[0], M2[1, 0], M2[1, 1], M2[1, 2], t2[1], M2[2, 0], M2[2, 1], M2[2, 2], t2[2], 0, 0, 0, 1)
 def tr(sh, roll): return sh.copy().transformShape(frame_matrix(roll))
+RZ = App.Matrix(0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)                       # (x, y, z) -> (y, -x, z): turn 90 deg CW about Z (applied last, after the left knee is mirrored)
+def turn90(sh):                                                                         # 90 deg CW about Z through the origin: (x, y) -> (y, -x); height unchanged
+    s2 = sh.copy(); s2.rotate(V(0, 0, 0), V(0, 0, 1), -90); s2.translate(V(XSHIFT, 0, 0)); return s2
 def stl(sh, path):
     vs, fs = sh.tessellate(0.1)
     with open(path, "wb") as fh:
@@ -152,24 +158,27 @@ for side, mirror in ((("R", False), ("L", True)) if PART == "knee" else (("S", F
     # so each setup gets its own Job with its own stock = the channel in that pose after the earlier setups. (A single Job with work planes parallel to the table cannot roll its stock.)
     # The posted programs of the Jobs are joined into one file per part with an M0 pause between them.
     doc = App.newDocument("Knee%s" % side if PART == "knee" else "SeatTube")
-    from Machine.models.machine import Machine, MachineFactory
-    MachineFactory.set_config_directory(os.path.join(OUT, "machines"))                    # machine file lives in the repo; copy it to your CAM machine library to use it in the GUI
-    mach = Machine.create_3axis_config(); mach.name = MACHINE; mach.postprocessor_file_name = "linuxcnc"; MachineFactory.save_configuration(mach)
+    try:                                                                                  # FreeCAD 26.x machine library; 1.1.x has no Machine module
+        from Machine.models.machine import Machine, MachineFactory
+        MachineFactory.set_config_directory(os.path.join(OUT, "machines"))                # machine file lives in the repo; copy it to your CAM machine library to use it in the GUI
+        mach = Machine.create_3axis_config(); mach.name = MACHINE; mach.postprocessor_file_name = "linuxcnc"; MachineFactory.save_configuration(mach)
+    except ImportError: print("no Machine module in this FreeCAD, skipping the machine file")
     jobs = []
     for k, (roll, blank, final, helpers, cutters, thrus) in enumerate(setups):
-        mb = doc.addObject("Part::Feature", "Blank_%s_S%d" % (side, k + 1)); mb.Shape = pose_stocks[k]; mb.Label = "Stock in setup %d (roll %d deg, earlier setups cut%s)" % (k + 1, roll, ", cavity filled by the plug" if SIM_FILL else "")
-        mf = doc.addObject("Part::Feature", "Final_%s_S%d" % (side, k + 1)); mf.Shape = final; mf.Label = "Finished part, setup %d pose" % (k + 1)
+        mb = doc.addObject("Part::Feature", "Blank_%s_S%d" % (side, k + 1)); mb.Shape = turn90(pose_stocks[k]) if ROT == 90 else pose_stocks[k]; mb.Label = "Stock in setup %d (roll %d deg, earlier setups cut%s)" % (k + 1, roll, ", cavity filled by the plug" if SIM_FILL else "")
+        mf = doc.addObject("Part::Feature", "Final_%s_S%d" % (side, k + 1)); mf.Shape = turn90(final) if ROT == 90 else final; mf.Label = "Finished part, setup %d pose" % (k + 1)
         hobjs = []
         for j, h in enumerate(helpers):
-            ho = doc.addObject("Part::Feature", "Region_%s_S%d_%d" % (side, k + 1, j + 1)); ho.Shape = h; ho.Label = "Region_S%d_%d" % (k + 1, j + 1); hobjs.append(ho)
+            ho = doc.addObject("Part::Feature", "Region_%s_S%d_%d" % (side, k + 1, j + 1)); ho.Shape = turn90(h) if ROT == 90 else h; ho.Label = "Region_S%d_%d" % (k + 1, j + 1); hobjs.append(ho)
         job = PJ.Create("Job_%s_S%d" % (side, k + 1), [mb, mf] + hobjs)
         job.Label = "%s setup %d: roll %d deg, %s" % ("Knee %s" % side if PART == "knee" else "Seat tube", k + 1, roll, ROLL_NAMES[roll])
-        job.Machine = MACHINE
+        try: job.Machine = MACHINE
+        except Exception: pass
         tc = job.Tools.Group[0]; tc.Label = "T1 %gmm carbide %d-flute endmill" % (TOOL_D, FLUTES); tc.ToolNumber = 1
         tc.Tool.Diameter = "%g mm" % TOOL_D; tc.Tool.Flutes = FLUTES
         tc.SpindleSpeed = SPINDLE; tc.HorizFeed = "%g mm/min" % FEED; tc.VertFeed = "%g mm/min" % PLUNGE; tc.HorizRapid = "3000 mm/min"; tc.VertRapid = "1500 mm/min"
         old = job.Stock
-        st = doc.addObject("Part::Feature", "Stock_%s_S%d" % (side, k + 1)); st.Shape = pose_stocks[k].copy(); st.Label = "Stock: 40x40x3 C-channel%s in setup %d pose" % (" + plug" if SIM_FILL else "", k + 1); job.Stock = st      # the real channel, in this setup's pose
+        st = doc.addObject("Part::Feature", "Stock_%s_S%d" % (side, k + 1)); st.Shape = turn90(pose_stocks[k]) if ROT == 90 else pose_stocks[k].copy(); st.Label = "Stock: 40x40x3 C-channel%s in setup %d pose" % (" + plug" if SIM_FILL else "", k + 1); job.Stock = st      # the real channel, in this setup's pose
         try: st.ViewObject.Transparency = 60
         except Exception: pass
         try: doc.removeObject(old.Name)
@@ -204,7 +213,7 @@ for side, mirror in ((("R", False), ("L", True)) if PART == "knee" else (("S", F
     try:
         parts_ = []
         for job in jobs:
-            r = PP.PostProcessorFactory.get_post_processor(job, "linuxcnc").export2()
+            pp_ = PP.PostProcessorFactory.get_post_processor(job, "linuxcnc"); r = pp_.export2() if hasattr(pp_, "export2") else pp_.export()      # 26.x: export2, 1.1.x: export
             parts_.append("".join(g for (_, g) in r).split("\n") if r else [])
         def tail_start(ls): return max(i for i, l in enumerate(ls) if l.strip() in ("M05", "M5"))                  # start of the postamble (spindle off, reset, end)
         out_l = parts_[0][:tail_start(parts_[0])]; first_job_lines = len(out_l)
@@ -218,6 +227,18 @@ for side, mirror in ((("R", False), ("L", True)) if PART == "knee" else (("S", F
             if m2_ and not seen_b:
                 seen_b = True; fin += ["M5", "G0 Z50.000", "(MSG, Setup %s: take out the loose top-flange offcuts, the long tool goes down through where they were; check the tool reach)" % m2_.group(1), "M0", "M3 S%d" % SPINDLE]
             fin.append(ln)
+        if ROT == 90: fin = [l.replace("(front, +Y side)", "(+X side)") for l in fin]
+        if NO_TC: fin = [l for l in fin if l.strip() not in ("M6 T1", "G43 H1")]
+        if MIST:
+            f2 = []
+            for l in fin:
+                if re.match(r"M0?5\b", l.strip()): f2.append("M9")
+                f2.append(l)
+                if re.match(r"M3 S", l.strip()): f2.append("M7")
+            fin = f2
+        if ROT == 90: fin = ["(Rotated 90 deg for a vice with its jaws along X: channel along +Y from the faced end; G54 X0 = %s, Y0 = faced end face, Z0 = top of the wall being cut)" % ("channel centreline" if XSHIFT == 0 else "the bar edge, the channel spans X %g..%g" % (XSHIFT - 20, XSHIFT + 20))] + fin
+        fin = [re.sub(r"\s+G64(\s+P[0-9.]+)?\s*$", "", l) for l in fin]                                          # grblHAL rejects G64 (error:20); it blends moves anyway
+        fin = [(l[:66].rstrip() + ")") if (l.startswith("(") and len(l) > 70) else l for l in fin]                   # grblHAL: max ~80 chars a line (error:11); the post writes long comments
         gcode = "\n".join(fin); open(os.path.join(OUT, "%s.ngc" % FNAME(side)), "w").write(gcode); print("   gcode lines", gcode.count("\n"))
     except Exception as e: print("   post failed:", type(e).__name__, str(e)[:160])
     App.closeDocument(doc.Name)
