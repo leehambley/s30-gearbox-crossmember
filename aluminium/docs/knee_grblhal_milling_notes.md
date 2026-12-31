@@ -65,3 +65,12 @@ over the part. Do not trust the setup number alone.
 X travel is machine -440..0, Y -160..0, Z -400..0 (zero at back-right-top). The physical Y stop
 at the front is only about 10-12 mm beyond the soft limit, and X must stay at machine X -30 or
 lower on the + side. Check the extents of a program against the current G54 before running it.
+
+## The FreeCAD file
+
+`cam/knee_y/knee_L_clean.FCStd` is the generated left-knee job with readable names, made by
+`scripts/tidy_knee_job.py` (labels only; nothing is recomputed). One Job per setup:
+"Setup 1 - LEFT flange up", "Setup 2 - WEB up (cut first)", "Setup 3 - RIGHT flange up". Each Job
+holds its own stock, finished part, "cut region" solids, a Profile op per region, and the tool.
+Each Job's description (Label2) says how the part sits and where G54 is. Mark the face with a marker
+before each setup so what is on the part matches the Job name.
