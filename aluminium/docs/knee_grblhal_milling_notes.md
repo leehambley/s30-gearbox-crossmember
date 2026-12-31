@@ -20,7 +20,7 @@ mist coolant (M7/M9), no tool changer (manual single tool).
 
 Used for the first parts: `ROT=90 XSHIFT=20 MIST=1 NO_TC=1 FLUTES=3 SPINDLE=5500 FEED=500 PLUNGE=150`.
 The one-setup programs in `cam/knee_y/` (`knee_L_web_only.ngc`, `knee_L_left_up.ngc`) are the
-setup-2 and setup-3 sections of that output with the `M0` stops between setups cut out.
+setup-2, setup-1 and setup-3 sections of that output with the `M0` stops between setups cut out.
 `scripts/build_knee_face.py` makes the facing program (`cam/knee_face_end*.ngc`).
 
 Frame: G54 X0 = the -X edge of the bar, Y0 = the faced end face, Z0 = the top of the wall being
@@ -45,14 +45,20 @@ cut. The vice jaws run along X, the channel hangs out the front along +Y.
 `build_knee_cam.py` already has a local helper called `rot` (roll about the channel axis). The
 90-degree turn helper is `turn90`; do not reuse the name.
 
-## Setup poses (left knee, viewed from the front along the channel)
+## Which setup is which flange (learned the hard way)
 
-1. top flange up: web on the left (a "C")
-2. web up: an inverted U, flanges hang to either side
-3. bottom flange up: web on the right, flanges point left (a reversed C)
+The generator's setups are: 1 = top flange up, 2 = web up, 3 = bottom flange up. For the left knee
+with the web cut first, the flange that ends up on the LEFT of the mill (as you stand at the front)
+after rolling the part 90 deg is setup 1, NOT setup 3. Setup 3 is the flange on the right.
+I got this wrong by reasoning about the mirrored roll in the code and cut setup 3 on the left
+flange; the part was scrapped. Programs in `cam/knee_y/`:
 
-After the web-up cut, turning the part so the left flange comes up gives the reversed-C pose,
-which is setup 3 (`cam/knee_y/knee_L_left_up.ngc`).
+- `knee_L_web_only.ngc` - setup 2, web up (cut first)
+- `knee_L_setup1_left_up.ngc` - setup 1, the flange on the left after rolling the part
+- `knee_L_setup3_right_up.ngc` - setup 3, the flange on the right
+
+Before cutting a new part, verify the pose with an air run: Z0 +10 mm, spindle off, watch the tool
+over the part. Do not trust the setup number alone.
 
 ## Machine limits to respect
 
